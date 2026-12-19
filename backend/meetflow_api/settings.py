@@ -3,9 +3,22 @@ import os
 from pathlib import Path
 import dj_database_url
 
-HAS_WHITENOISE = importlib.util.find_spec('whitenoise') is not None
-
 BASE_DIR = Path(__file__).resolve().parent.parent
+
+# Load local backend/.env file if present (never overrides real host environment variables)
+_env_file = BASE_DIR / '.env'
+if _env_file.is_file():
+    for _raw_line in _env_file.read_text(encoding='utf-8').splitlines():
+        _line = _raw_line.strip()
+        if not _line or _line.startswith('#') or '=' not in _line:
+            continue
+        _key, _val = _line.split('=', 1)
+        _key = _key.strip()
+        _val = _val.strip().strip('"').strip("'")
+        if _key:
+            os.environ.setdefault(_key, _val)
+
+HAS_WHITENOISE = importlib.util.find_spec('whitenoise') is not None
 
 SECRET_KEY = os.environ.get(
     'DJANGO_SECRET_KEY',
@@ -70,11 +83,19 @@ WSGI_APPLICATION = 'meetflow_api.wsgi.application'
 
 DATABASE_URL = os.environ.get('DATABASE_URL', '').strip()
 if DATABASE_URL:
+    _needs_ssl = (
+        'neon.tech' in DATABASE_URL
+        or (
+            not DEBUG
+            and 'localhost' not in DATABASE_URL
+            and '127.0.0.1' not in DATABASE_URL
+        )
+    )
     DATABASES = {
         'default': dj_database_url.parse(
             DATABASE_URL,
             conn_max_age=600,
-            ssl_require=not DEBUG and 'localhost' not in DATABASE_URL and '127.0.0.1' not in DATABASE_URL,
+            ssl_require=_needs_ssl,
         )
     }
 elif os.environ.get('POSTGRES_DB'):
