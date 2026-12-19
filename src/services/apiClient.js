@@ -1,9 +1,11 @@
 const SESSION_KEY = 'meetflow_auth_session_v1'
 
 export function getConfiguredApiBase() {
-  const envUrl = import.meta.env.VITE_API_BASE_URL
+  const envUrl =
+    import.meta.env.VITE_API_URL || import.meta.env.VITE_API_BASE_URL
   if (envUrl && typeof envUrl === 'string' && envUrl.trim()) {
-    return envUrl.trim().replace(/\/+$/, '')
+    const trimmed = envUrl.trim().replace(/\/+$/, '')
+    return trimmed.endsWith('/api') ? trimmed : `${trimmed}/api`
   }
   if (
     typeof window !== 'undefined' &&

@@ -70,12 +70,22 @@ def _get_or_create_role(workspace, role_name):
 @permission_classes([AllowAny])
 def health_check(request):
     engine = connection.settings_dict.get('ENGINE', '')
+    db_connected = False
+    try:
+        connection.ensure_connection()
+        db_connected = True
+    except Exception:
+        db_connected = False
+
+    payload = {
+        'status': 'ok' if db_connected else 'degraded',
+        'database': 'postgresql' if 'postgresql' in engine else 'sqlite',
+        'db_connected': db_connected,
+        'llm_configured': bool(get_llm_config()),
+    }
     return Response(
-        {
-            'status': 'ok',
-            'database': 'postgresql' if 'postgresql' in engine else 'sqlite',
-            'llm_configured': bool(get_llm_config()),
-        }
+        payload,
+        status=status.HTTP_200_OK if db_connected else status.HTTP_503_SERVICE_UNAVAILABLE,
     )
 
 

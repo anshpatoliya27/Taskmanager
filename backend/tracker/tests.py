@@ -260,3 +260,7 @@ class MeetFlowBackendTests(TestCase):
         self.assertEqual(stats.data['total'], 1)
         self.assertEqual(stats.data['todo'], 1)
 
+        health = self.client.get('/api/health/')
+        self.assertEqual(health.status_code, 200)
+        self.assertTrue(health.data['db_connected'])
+

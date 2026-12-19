@@ -205,7 +205,7 @@ export function AppProvider({ children }) {
 
   const connectToApiMode = useCallback(async () => {
     if (!apiBase) {
-      notify('No backend API URL configured (VITE_API_BASE_URL).', 'error')
+      notify('No backend API URL configured (VITE_API_URL).', 'error')
       return false
     }
     const health = await apiClient.checkHealth(apiBase)
