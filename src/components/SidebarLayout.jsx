@@ -4,8 +4,10 @@ import {
   Database,
   FileText,
   LayoutDashboard,
+  LogOut,
   Menu,
   RotateCcw,
+  Server,
   Users,
   X,
 } from 'lucide-react'
@@ -20,8 +22,20 @@ const NAV_ITEMS = [
 ]
 
 export function SidebarLayout({ activePage, onNavigate, children }) {
-  const { tasks, meetings, teamMembers, loadDemoWorkspace, clearAllData } =
-    useApp()
+  const {
+    tasks,
+    meetings,
+    teamMembers,
+    mode,
+    apiBase,
+    backendInfo,
+    session,
+    isAdmin,
+    logout,
+    connectToApiMode,
+    loadDemoWorkspace,
+    clearAllData,
+  } = useApp()
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   const [confirmDemoOpen, setConfirmDemoOpen] = useState(false)
   const [confirmResetOpen, setConfirmResetOpen] = useState(false)
@@ -70,6 +84,27 @@ export function SidebarLayout({ activePage, onNavigate, children }) {
             <X className="h-4 w-4" />
           </button>
         </div>
+
+        {/* Workspace Info */}
+        {mode === 'api' && session && (
+          <div className="border-b border-slate-100 px-3.5 py-2.5">
+            <p className="truncate text-xs font-semibold text-slate-800">
+              {session.workspace.name}
+            </p>
+            <div className="mt-1 flex items-center justify-between text-[11px] text-slate-500">
+              <span className="truncate">{session.membership.name}</span>
+              <span
+                className={`rounded px-1.5 py-0.5 text-[10px] font-medium ${
+                  isAdmin
+                    ? 'bg-[#EFF3F8] text-[#1E3A5F]'
+                    : 'bg-slate-100 text-slate-600'
+                }`}
+              >
+                {isAdmin ? 'Admin' : 'Member'}
+              </span>
+            </div>
+          </div>
+        )}
 
         {/* Workspace Navigation */}
         <div className="px-2.5 pt-3">
@@ -120,24 +155,58 @@ export function SidebarLayout({ activePage, onNavigate, children }) {
       </div>
 
       {/* Compact Utility Footer */}
-      <div className="space-y-1 border-t border-slate-200 p-2.5">
-        <button
-          type="button"
-          onClick={handleLoadDemoClick}
-          className="flex w-full items-center gap-2 rounded border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
-        >
-          <Database className="h-3.5 w-3.5 text-[#1E3A5F]" />
-          Load Demo Data
-        </button>
-        {hasData && (
+      <div className="space-y-1.5 border-t border-slate-200 p-2.5">
+        <div className="flex items-center justify-between px-1 text-[11px] text-slate-500">
+          <span className="inline-flex items-center gap-1">
+            <Server className="h-3 w-3 text-slate-400" />
+            {mode === 'api'
+              ? backendInfo?.database === 'postgresql'
+                ? 'PostgreSQL API'
+                : 'Django API'
+              : 'Local Browser Mode'}
+          </span>
+        </div>
+
+        {mode === 'api' ? (
           <button
             type="button"
-            onClick={() => setConfirmResetOpen(true)}
-            className="flex w-full items-center gap-2 rounded px-2.5 py-1.5 text-xs font-medium text-slate-500 hover:bg-slate-100 hover:text-slate-800"
+            onClick={logout}
+            className="flex w-full items-center gap-2 rounded border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
           >
-            <RotateCcw className="h-3.5 w-3.5" />
-            Reset Workspace
+            <LogOut className="h-3.5 w-3.5 text-slate-500" />
+            Sign Out
           </button>
+        ) : (
+          <>
+            {apiBase && (
+              <button
+                type="button"
+                onClick={connectToApiMode}
+                className="flex w-full items-center gap-2 rounded border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-[#1E3A5F] hover:bg-slate-50"
+              >
+                <Server className="h-3.5 w-3.5" />
+                Connect Backend API
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={handleLoadDemoClick}
+              className="flex w-full items-center gap-2 rounded border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
+            >
+              <Database className="h-3.5 w-3.5 text-[#1E3A5F]" />
+              Load Demo Data
+            </button>
+            {hasData && (
+              <button
+                type="button"
+                onClick={() => setConfirmResetOpen(true)}
+                className="flex w-full items-center gap-2 rounded px-2.5 py-1.5 text-xs font-medium text-slate-500 hover:bg-slate-100 hover:text-slate-800"
+              >
+                <RotateCcw className="h-3.5 w-3.5" />
+                Reset Workspace
+              </button>
+            )}
+          </>
         )}
       </div>
     </div>
@@ -145,12 +214,10 @@ export function SidebarLayout({ activePage, onNavigate, children }) {
 
   return (
     <div className="flex min-h-screen bg-slate-50 text-slate-900">
-      {/* Compact Desktop Sidebar */}
       <aside className="hidden w-56 shrink-0 border-r border-slate-200 bg-white lg:block">
         <div className="sticky top-0 h-screen">{sidebarContent}</div>
       </aside>
 
-      {/* Mobile Sidebar Overlay */}
       {mobileMenuOpen && (
         <div className="fixed inset-0 z-40 flex lg:hidden">
           <div
@@ -163,9 +230,7 @@ export function SidebarLayout({ activePage, onNavigate, children }) {
         </div>
       )}
 
-      {/* Main Content Area */}
       <div className="flex min-w-0 flex-1 flex-col">
-        {/* Mobile Header */}
         <header className="flex h-12 items-center justify-between border-b border-slate-200 bg-white px-4 lg:hidden">
           <div className="flex items-center gap-2.5">
             <button

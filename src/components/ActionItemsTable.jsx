@@ -9,6 +9,7 @@ export function ActionItemsTable({
   onStatusChange,
   onEdit,
   onDelete,
+  canEdit = true,
   emptyTitle = 'No action items found',
   emptyDescription = 'Extract tasks from meeting notes or add one manually.',
 }) {
@@ -24,6 +25,8 @@ export function ActionItemsTable({
     )
   }
 
+  const showActions = canEdit && (onEdit || onDelete)
+
   return (
     <div className="overflow-x-auto rounded-md border border-slate-200 bg-white">
       <table className="w-full min-w-[780px] border-collapse text-left">
@@ -35,7 +38,7 @@ export function ActionItemsTable({
             <th className="w-44 px-3 py-2">Source Meeting</th>
             <th className="w-44 px-3 py-2">Deadline</th>
             <th className="w-32 px-3 py-2">Status</th>
-            {(onEdit || onDelete) && (
+            {showActions && (
               <th className="w-20 px-3 py-2 text-right">Actions</th>
             )}
           </tr>
@@ -49,7 +52,14 @@ export function ActionItemsTable({
             return (
               <tr key={task.id} className="hover:bg-slate-50/70">
                 <td className="max-w-xs px-3.5 py-2">
-                  <p className="font-medium text-slate-900">{task.title}</p>
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <p className="font-medium text-slate-900">{task.title}</p>
+                    {task.extractionMethod === 'llm' && (
+                      <span className="rounded border border-slate-200 bg-slate-50 px-1 py-0.5 text-[10px] font-medium text-slate-500">
+                        AI
+                      </span>
+                    )}
+                  </div>
                   {task.description && task.description !== task.title && (
                     <p
                       className="mt-0.5 truncate text-xs text-slate-500"
@@ -107,7 +117,7 @@ export function ActionItemsTable({
                   />
                 </td>
 
-                {(onEdit || onDelete) && (
+                {showActions && (
                   <td className="px-3 py-2 text-right whitespace-nowrap">
                     <div className="inline-flex items-center gap-0.5">
                       {onEdit && (

@@ -90,9 +90,8 @@ const DATE_EXPRESSION_RE =
 const STANDALONE_TRAILING_REL_DATE_RE =
   /\b(today|tomorrow|tmrw|day after tomorrow|next week|end of (?:this )?week|eow|eod|end of day|asap)\b[.!?]*$/i
 
-function escapeRegExp(str) {
-  return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-}
+const BLOCK_KV_RE =
+  /^(task|action(?:\s+item)?|todo|title|owner|assignee|assigned\s+to|role|deadline|due(?:\s+date)?)\s*:\s*(.+)$/i
 
 function capitalizeTitle(text) {
   const trimmed = (text || '')
@@ -105,7 +104,9 @@ function capitalizeTitle(text) {
 }
 
 function stripListMarker(line) {
-  const cleanMd = line.replace(/\*\*([^*]+)\*\*/g, '$1').replace(/__([^_]+)__/g, '$1')
+  const cleanMd = line
+    .replace(/\*\*([^*]+)\*\*/g, '$1')
+    .replace(/__([^_]+)__/g, '$1')
   const checkboxMatch = /^\s*(?:[-*•]\s*)?\[\s*[xX ]?\s*\]\s+(.*)$/.exec(cleanMd)
   if (checkboxMatch) {
     return { text: checkboxMatch[1].trim(), isExplicitMarker: true }
@@ -130,7 +131,6 @@ function collectRoleNames(roles = [], teamMembers = []) {
       if (!map.has(key)) map.set(key, m.role.trim())
     }
   }
-  // Sort longest role names first to match "Marketing Manager" before "Manager"
   return Array.from(map.values()).sort((a, b) => b.length - a.length)
 }
 
@@ -284,103 +284,125 @@ function extractTrailingDeadline(text, meetingDate) {
   return { text: working, deadline, deadlineText }
 }
 
-function parseStructuredKeyValueLine(text, meetingDate, teamMembers, roleNames) {
-  if (!text.includes('|') && !text.includes(';')) {
-    // Also check single-line multi-key pattern like "Task: ... Deadline: ..."
-    if (!/\b(task|action|todo)\s*:/i.test(text)) return null
-  }
-
+function parseStructuredPipeOrBlockLine(text, meetingDate, teamMembers, roleNames) {
   const parts = text
     .split(/\s*[|;]\s*/)
     .map((p) => p.trim())
     .filter(Boolean)
 
-  if (parts.length < 2 && !/\b(task|action|todo)\s*:/i.test(text)) {
-    return null
-  }
+  const kvHits = parts.map((p) => BLOCK_KV_RE.exec(p))
+  if (kvHits.some(Boolean)) {
+    let taskText = ''
+    let ownerToken = ''
+    let roleToken = ''
+    let deadlineToken = ''
+    let hasTaskKey = false
 
-  let taskText = ''
-  let ownerToken = ''
-  let roleToken = ''
-  let deadlineToken = ''
-  let hasTaskKey = false
-
-  for (const part of parts) {
-    const kv = /^(task|action(?:\s+item)?|todo|title|owner|assignee|assigned\s+to|role|deadline|due(?:\s+date)?)\s*:\s*(.+)$/i.exec(
-      part
-    )
-    if (!kv) {
-      if (!taskText) taskText = part
-      continue
-    }
-    const key = kv[1].toLowerCase()
-    const val = kv[2].trim().replace(/[.]+$/, '')
-    if (/^(task|action(?:\s+item)?|todo|title)$/.test(key)) {
-      taskText = val
-      hasTaskKey = true
-    } else if (/^(owner|assignee|assigned\s+to)$/.test(key)) {
-      ownerToken = val
-    } else if (key === 'role') {
-      roleToken = val
-    } else if (/^(deadline|due(?:\s+date)?)$/.test(key)) {
-      deadlineToken = val
-    }
-  }
-
-  if (!hasTaskKey && parts.length < 2) return null
-  if (!taskText) return null
-
-  const deadlineExtracted = deadlineToken
-    ? {
-        text: taskText,
-        deadline: resolveDeadlineDate(deadlineToken, meetingDate),
-        deadlineText: deadlineToken,
+    parts.forEach((part, idx) => {
+      const kv = kvHits[idx]
+      if (!kv) {
+        if (!taskText) taskText = part
+        return
       }
-    : extractTrailingDeadline(taskText, meetingDate)
+      const key = kv[1].toLowerCase()
+      const val = kv[2].trim().replace(/[.]+$/, '')
+      if (/^(task|action(?:\s+item)?|todo|title)$/.test(key)) {
+        taskText = val
+        hasTaskKey = true
+      } else if (/^(owner|assignee|assigned\s+to)$/.test(key)) {
+        ownerToken = val
+      } else if (key === 'role') {
+        roleToken = val
+      } else if (/^(deadline|due(?:\s+date)?)$/.test(key)) {
+        deadlineToken = val
+      }
+    })
 
-  let assigneeInfo = resolveAssigneeToken(ownerToken, teamMembers, roleNames)
-  if (!ownerToken && roleToken) {
-    assigneeInfo = resolveAssigneeToken(roleToken, teamMembers, roleNames)
-  } else if (roleToken && !assigneeInfo.mentionedRole) {
-    const matchedRole = matchRole(roleToken, roleNames, teamMembers)
-    assigneeInfo.mentionedRole = matchedRole ? matchedRole.roleName : roleToken
+    if (!hasTaskKey && parts.length < 2) return null
+    if (!taskText) return null
+
+    const deadlineExtracted = deadlineToken
+      ? {
+          text: taskText,
+          deadline: resolveDeadlineDate(deadlineToken, meetingDate),
+          deadlineText: deadlineToken,
+        }
+      : extractTrailingDeadline(taskText, meetingDate)
+
+    let assigneeInfo = resolveAssigneeToken(ownerToken, teamMembers, roleNames)
+    if (!ownerToken && roleToken) {
+      assigneeInfo = resolveAssigneeToken(roleToken, teamMembers, roleNames)
+    } else if (roleToken && !assigneeInfo.mentionedRole) {
+      const matchedRole = matchRole(roleToken, roleNames, teamMembers)
+      assigneeInfo.mentionedRole = matchedRole ? matchedRole.roleName : roleToken
+    }
+
+    return {
+      title: capitalizeTitle(deadlineExtracted.text),
+      ...assigneeInfo,
+      deadline: deadlineExtracted.deadline,
+      deadlineText: deadlineExtracted.deadlineText,
+    }
   }
 
-  return {
-    title: capitalizeTitle(deadlineExtracted.text),
-    ...assigneeInfo,
-    deadline: deadlineExtracted.deadline,
-    deadlineText: deadlineExtracted.deadlineText,
+  // Positional pipe format: "Ansh | Complete dashboard | 2026-12-22"
+  if (text.includes('|') && parts.length >= 2) {
+    if (parts.every((p) => /^[-:]+$/.test(p))) return null
+    if (/^(owner|assignee|name|member)$/i.test(parts[0]) && /^(task|action|title)$/i.test(parts[1])) {
+      return null
+    }
+    const [col0, col1, col2] = parts
+    const col0IsAssignee =
+      Boolean(matchTeamMemberByName(col0, teamMembers)) ||
+      Boolean(matchRole(col0, roleNames, teamMembers)) ||
+      (col0.split(/\s+/).length <= 2 && col1.split(/\s+/).length >= 2 && /^[A-Z]/.test(col0))
+
+    const rawTask = col0IsAssignee ? col1 : col0
+    const rawOwner = col0IsAssignee ? col0 : col1
+    const assigneeInfo = resolveAssigneeToken(rawOwner, teamMembers, roleNames)
+    const deadline = col2 ? resolveDeadlineDate(col2, meetingDate) : null
+
+    return {
+      title: capitalizeTitle(rawTask),
+      ...assigneeInfo,
+      deadline,
+      deadlineText: col2 || null,
+    }
   }
+
+  return null
 }
 
-function parseLine(rawLine, meetingDate, teamMembers, roleNames) {
+function parseLine(rawLine, isMultilineBlock, meetingDate, teamMembers, roleNames) {
   const { text: stripped, isExplicitMarker } = stripListMarker(rawLine)
   if (!stripped || stripped.length < 4) return null
 
-  // Ignore headings, metadata, and markdown headers
-  if (/^#{1,6}\s+/.test(stripped) || NON_ACTION_HEADER_RE.test(stripped)) {
-    return null
+  if (!isMultilineBlock) {
+    if (/^#{1,6}\s+/.test(stripped) || NON_ACTION_HEADER_RE.test(stripped)) {
+      return null
+    }
+    if (DISCUSSION_ONLY_RE.test(stripped) || PAST_NARRATIVE_RE.test(stripped)) {
+      return null
+    }
   }
 
-  // Ignore clear discussion/status sentences without task directives
-  if (DISCUSSION_ONLY_RE.test(stripped) || PAST_NARRATIVE_RE.test(stripped)) {
-    return null
+  if (stripped.includes('|') || /^(task|action(?:\s+item)?|todo)\s*:/i.test(stripped)) {
+    const kvParsed = parseStructuredPipeOrBlockLine(
+      stripped,
+      meetingDate,
+      teamMembers,
+      roleNames
+    )
+    if (kvParsed && kvParsed.title) {
+      return kvParsed
+    }
   }
 
-  // 1. Key-value structured lines: "Task: ... | Owner: ... | Deadline: ..."
-  const kvParsed = parseStructuredKeyValueLine(stripped, meetingDate, teamMembers, roleNames)
-  if (kvParsed && kvParsed.title) {
-    return kvParsed
-  }
-
-  // Extract deadline first from remaining forms (e.g. "Deadline: 2026-12-24." or "by Friday")
   const { text: withoutDeadline, deadline, deadlineText } = extractTrailingDeadline(
     stripped,
     meetingDate
   )
 
-  // 2. Role/Owner colon prefix: "Developer: Complete API integration." or "Ansh: Fix bug"
   const colonPrefixMatch = /^([A-Za-z][A-Za-z\s.&/-]{1,40}):\s+(.+)$/.exec(withoutDeadline)
   if (colonPrefixMatch) {
     const prefix = colonPrefixMatch[1].trim()
@@ -411,7 +433,6 @@ function parseLine(rawLine, meetingDate, teamMembers, roleNames) {
     }
   }
 
-  // 3. "Assign <task> to <person/role>"
   const assignMatch = /^assign\s+(.+?)\s+to\s+(@?[A-Za-z][A-Za-z\s.-]{1,40})$/i.exec(
     withoutDeadline
   )
@@ -427,7 +448,6 @@ function parseLine(rawLine, meetingDate, teamMembers, roleNames) {
     }
   }
 
-  // 4. "<Name or Role> will / needs to / should / must / to <action>"
   const bodyParsed = parseBodyForAssignee(withoutDeadline, teamMembers, roleNames)
   if (bodyParsed.matchedAssigneePattern) {
     return {
@@ -438,7 +458,6 @@ function parseLine(rawLine, meetingDate, teamMembers, roleNames) {
     }
   }
 
-  // 5. Imperative / explicit checkbox task without owner
   const firstWord = withoutDeadline.split(/\s+/)[0].toLowerCase().replace(/[^a-z]/g, '')
   if (isExplicitMarker || ACTION_VERBS.has(firstWord)) {
     return {
@@ -457,7 +476,6 @@ function parseLine(rawLine, meetingDate, teamMembers, roleNames) {
 }
 
 function parseBodyForAssignee(text, teamMembers, roleNames) {
-  // Check "@Name <action>"
   const atMention = /^@([A-Za-z][A-Za-z0-9._-]{1,30})\s+(?:will\s+|needs?\s+to\s+|should\s+|must\s+|to\s+)?(.+)$/i.exec(
     text
   )
@@ -470,14 +488,12 @@ function parseBodyForAssignee(text, teamMembers, roleNames) {
     }
   }
 
-  // Build role + member pattern matching "<Assignee> will/needs to/should/must/has to <action>"
   const modalRe =
     /^((?:the\s+)?[A-Za-z][A-Za-z\s.&-]{1,35}?)\s+(?:will|needs?\s+to|should|must|has\s+to|is\s+responsible\s+for|is\s+going\s+to)\s+(.+)$/i
   const modalMatch = modalRe.exec(text)
   if (modalMatch) {
     const candidateToken = modalMatch[1].trim()
     const candidateLower = candidateToken.toLowerCase().replace(/^the\s+/i, '')
-    // Avoid false positives like "We will ..." or "It should ..." or "This needs to ..."
     const pronouns = new Set([
       'we',
       'i',
@@ -499,7 +515,6 @@ function parseBodyForAssignee(text, teamMembers, roleNames) {
     ])
     if (!pronouns.has(candidateLower)) {
       const assignee = resolveAssigneeToken(candidateToken, teamMembers, roleNames)
-      // Accept if matches known member/role OR is a capitalized proper name (single capitalized word)
       const looksLikePersonName = /^[A-Z][a-z]{1,20}(?:\s+[A-Z][a-z]{1,20})?$/.test(
         candidateToken
       )
@@ -514,7 +529,6 @@ function parseBodyForAssignee(text, teamMembers, roleNames) {
     }
   }
 
-  // "<KnownMember or Role> to <action>" e.g. "Rahul to finalize pricing page"
   const toInfinitiveRe = /^((?:the\s+)?[A-Za-z][A-Za-z\s.&-]{1,35}?)\s+to\s+([a-z].+)$/i
   const toMatch = toInfinitiveRe.exec(text)
   if (toMatch) {
@@ -529,7 +543,6 @@ function parseBodyForAssignee(text, teamMembers, roleNames) {
     }
   }
 
-  // "Have <Member/Role> <action>"
   const haveMatch = /^have\s+([A-Za-z][A-Za-z\s.&-]{1,30}?)\s+([a-z].+)$/i.exec(text)
   if (haveMatch) {
     const candidateToken = haveMatch[1].trim()
@@ -543,7 +556,6 @@ function parseBodyForAssignee(text, teamMembers, roleNames) {
     }
   }
 
-  // Check if any known member or role appears in "assigned to <X>"
   const assignedToSuffix = /\bassigned\s+to\s+(@?[A-Za-z][A-Za-z\s.-]{1,30})$/i.exec(text)
   if (assignedToSuffix) {
     const assignee = resolveAssigneeToken(assignedToSuffix[1], teamMembers, roleNames)
@@ -571,18 +583,41 @@ function splitCandidateSegments(notes) {
   if (!notes || typeof notes !== 'string') return []
   const lines = notes.split(/\r?\n/)
   const segments = []
+  let currentBlock = []
+
+  const flushBlock = () => {
+    if (currentBlock.length > 0) {
+      segments.push({ text: currentBlock.join(' | '), isBlock: true })
+      currentBlock = []
+    }
+  }
 
   for (const rawLine of lines) {
     const trimmed = rawLine.trim()
-    if (!trimmed) continue
-
-    // Keep structured key-value lines whole
-    if (trimmed.includes('|') || /\b(?:deadline|due)\s*:/i.test(trimmed)) {
-      segments.push(trimmed)
+    if (!trimmed) {
+      flushBlock()
       continue
     }
 
-    // Preserve numbered list prefix (e.g. "1. ") so it is not split from its body
+    const { text: stripped } = stripListMarker(trimmed)
+    const kvMatch = BLOCK_KV_RE.exec(stripped)
+    if (kvMatch && !stripped.includes('|')) {
+      const key = kvMatch[1].toLowerCase()
+      const isTaskStart = /^(task|action(?:\s+item)?|todo|title)$/.test(key)
+      if (isTaskStart && currentBlock.length > 0) {
+        flushBlock()
+      }
+      currentBlock.push(stripped)
+      continue
+    }
+
+    flushBlock()
+
+    if (trimmed.includes('|') || /\b(?:deadline|due)\s*:/i.test(trimmed)) {
+      segments.push({ text: trimmed, isBlock: false })
+      continue
+    }
+
     const numMatch = /^(\d+[.)]\s+)(.+)$/.exec(trimmed)
     const body = numMatch ? numMatch[2] : trimmed
 
@@ -593,22 +628,20 @@ function splitCandidateSegments(notes) {
 
     if (sentences.length > 1) {
       if (numMatch) {
-        segments.push(`${numMatch[1]}${sentences[0]}`, ...sentences.slice(1))
+        segments.push({ text: `${numMatch[1]}${sentences[0]}`, isBlock: false })
+        sentences.slice(1).forEach((s) => segments.push({ text: s, isBlock: false }))
       } else {
-        segments.push(...sentences)
+        sentences.forEach((s) => segments.push({ text: s, isBlock: false }))
       }
     } else {
-      segments.push(trimmed)
+      segments.push({ text: trimmed, isBlock: false })
     }
   }
 
+  flushBlock()
   return segments
 }
 
-/**
- * Extracts structured action items from meeting notes.
- * Pure, deterministic, rule-based engine separated from UI and storage.
- */
 export function extractActionItems({
   notes,
   meetingDate = getTodayISO(),
@@ -616,7 +649,12 @@ export function extractActionItems({
   roles = [],
 }) {
   if (!notes || typeof notes !== 'string' || !notes.trim()) {
-    return { items: [], skippedCount: 0 }
+    return {
+      items: [],
+      skippedCount: 0,
+      extractionMethod: 'rule_based',
+      suggestion: 'Enter structured meeting notes to extract action items.',
+    }
   }
 
   const roleNames = collectRoleNames(roles, teamMembers)
@@ -624,8 +662,8 @@ export function extractActionItems({
   const items = []
   let skippedCount = 0
 
-  segments.forEach((segment, idx) => {
-    const parsed = parseLine(segment, meetingDate, teamMembers, roleNames)
+  segments.forEach((seg, idx) => {
+    const parsed = parseLine(seg.text, seg.isBlock, meetingDate, teamMembers, roleNames)
     if (!parsed || !parsed.title) {
       skippedCount += 1
       return
@@ -634,7 +672,7 @@ export function extractActionItems({
     items.push({
       tempId: `draft-${idx}-${Math.random().toString(36).slice(2, 6)}`,
       title: parsed.title,
-      description: segment.replace(/^\s*(?:[-*•]+|\d+[.)]|\[[ xX]?\])\s*/, '').trim(),
+      description: seg.text.replace(/^\s*(?:[-*•]+|\d+[.)]|\[[ xX]?\])\s*/, '').trim(),
       ownerId: parsed.ownerId || null,
       mentionedName: parsed.mentionedName || null,
       mentionedRole: parsed.mentionedRole || null,
@@ -643,9 +681,25 @@ export function extractActionItems({
       deadline: parsed.deadline || null,
       deadlineText: parsed.deadlineText || null,
       status: 'To Do',
-      sourceLine: segment,
+      extractionMethod: 'rule_based',
+      sourceText: seg.text,
+      sourceLine: seg.text,
     })
   })
 
-  return { items, skippedCount }
+  let suggestion = null
+  if (items.length === 0) {
+    suggestion =
+      'No structured action items matched the rule-based parser. Try the structured template or click "Analyze with AI" for unstructured discussion notes.'
+  } else if (items.some((i) => !i.ownerId && !i.deadline)) {
+    suggestion =
+      'Some extracted tasks are missing owners or deadlines. Review them below, or try "Analyze with AI" for complex prose.'
+  }
+
+  return {
+    items,
+    skippedCount,
+    extractionMethod: 'rule_based',
+    suggestion,
+  }
 }

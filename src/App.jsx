@@ -1,15 +1,34 @@
 import { useState } from 'react'
+import { AuthScreen } from './components/AuthScreen'
 import { SidebarLayout } from './components/SidebarLayout'
 import { ToastContainer } from './components/ToastContainer'
-import { AppProvider } from './context/AppContext'
+import { AppProvider, useApp } from './context/AppContext'
 import { ActionItemsPage } from './pages/ActionItemsPage'
 import { MeetingNotesPage } from './pages/MeetingNotesPage'
 import { OverviewPage } from './pages/OverviewPage'
 import { TeamMembersPage } from './pages/TeamMembersPage'
 
 function MeetFlowShell() {
+  const { mode, apiBooting, session } = useApp()
   const [activePage, setActivePage] = useState('overview')
   const [selectedMeetingId, setSelectedMeetingId] = useState(null)
+
+  if (apiBooting) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-slate-50 text-xs text-slate-500">
+        Connecting to workspace...
+      </div>
+    )
+  }
+
+  if (mode === 'api' && !session) {
+    return (
+      <>
+        <AuthScreen />
+        <ToastContainer />
+      </>
+    )
+  }
 
   return (
     <SidebarLayout activePage={activePage} onNavigate={setActivePage}>

@@ -10,6 +10,8 @@ export function TeamMembersPage() {
     teamMembers,
     roles,
     tasks,
+    mode,
+    isAdmin,
     addRole,
     deleteRole,
     addTeamMember,
@@ -22,6 +24,9 @@ export function TeamMembersPage() {
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
   const [roleInput, setRoleInput] = useState('')
+  const [accessRole, setAccessRole] = useState('MEMBER')
+  const [loginUsername, setLoginUsername] = useState('')
+  const [loginPassword, setLoginPassword] = useState('')
   const [memberError, setMemberError] = useState('')
 
   const [newRoleName, setNewRoleName] = useState('')
@@ -50,6 +55,9 @@ export function TeamMembersPage() {
     setName(member.name)
     setEmail(member.email || '')
     setRoleInput(member.role || '')
+    setAccessRole(member.accessRole || 'MEMBER')
+    setLoginUsername('')
+    setLoginPassword('')
     setMemberError('')
   }
 
@@ -58,10 +66,13 @@ export function TeamMembersPage() {
     setName('')
     setEmail('')
     setRoleInput('')
+    setAccessRole('MEMBER')
+    setLoginUsername('')
+    setLoginPassword('')
     setMemberError('')
   }
 
-  const handleMemberSubmit = (e) => {
+  const handleMemberSubmit = async (e) => {
     e.preventDefault()
     if (!name.trim()) {
       setMemberError('Member name is required.')
@@ -71,10 +82,26 @@ export function TeamMembersPage() {
       setMemberError('Please enter a valid email address or leave it blank.')
       return
     }
+    if ((loginUsername.trim() && loginPassword.length < 6) || (loginPassword && !loginUsername.trim())) {
+      setMemberError('Provide both username and password (min 6 chars) or leave both blank.')
+      return
+    }
 
     const res = editingMemberId
-      ? updateTeamMember(editingMemberId, { name, email, role: roleInput })
-      : addTeamMember({ name, email, role: roleInput })
+      ? await updateTeamMember(editingMemberId, {
+          name,
+          email,
+          role: roleInput,
+          accessRole,
+        })
+      : await addTeamMember({
+          name,
+          email,
+          role: roleInput,
+          accessRole,
+          username: loginUsername,
+          password: loginPassword,
+        })
 
     if (!res.ok) {
       setMemberError(res.error || 'Unable to save team member.')
@@ -84,9 +111,9 @@ export function TeamMembersPage() {
     cancelEditMember()
   }
 
-  const handleCreateRole = (e) => {
+  const handleCreateRole = async (e) => {
     e.preventDefault()
-    const res = addRole(newRoleName)
+    const res = await addRole(newRoleName)
     if (!res.ok) {
       setRoleError(res.error)
       return
@@ -102,167 +129,212 @@ export function TeamMembersPage() {
           Team Members &amp; Roles
         </h1>
         <p className="text-xs text-slate-500">
-          Manage team members, define custom responsibility roles, and review assigned tasks.
+          Workspace access permissions (Admin / Member) are kept separate from responsibility roles (Developer, Designer, QA Engineer).
         </p>
       </div>
 
-      {/* Add/Edit Member + Custom Roles */}
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
-        <div className="rounded-md border border-slate-200 bg-white p-4 lg:col-span-2">
-          <div className="flex items-center justify-between border-b border-slate-100 pb-2.5">
-            <h2 className="text-[13px] font-semibold text-slate-900">
-              {editingMemberId ? 'Edit Team Member' : 'Add Team Member'}
-            </h2>
-            {editingMemberId && (
-              <button
-                type="button"
-                onClick={cancelEditMember}
-                className="text-xs text-slate-500 hover:text-slate-700"
-              >
-                Cancel editing
-              </button>
-            )}
-          </div>
-
-          <form onSubmit={handleMemberSubmit} className="mt-3 space-y-3">
-            {memberError && (
-              <div className="rounded border border-rose-200 bg-rose-50 px-3 py-1.5 text-xs text-rose-700">
-                {memberError}
-              </div>
-            )}
-
-            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
-              <div>
-                <label className="mb-1 block text-xs font-medium text-slate-700">
-                  Name <span className="text-rose-600">*</span>
-                </label>
-                <input
-                  type="text"
-                  value={name}
-                  onChange={(e) => {
-                    setName(e.target.value)
-                    setMemberError('')
-                  }}
-                  placeholder="e.g., Ansh"
-                  className="w-full rounded border border-slate-200 px-2.5 py-1.5 text-[13px] text-slate-900 placeholder:text-slate-400 focus:border-[#1E3A5F] focus:outline-none"
-                />
-              </div>
-
-              <div>
-                <label className="mb-1 block text-xs font-medium text-slate-700">
-                  Email (optional)
-                </label>
-                <input
-                  type="email"
-                  value={email}
-                  onChange={(e) => {
-                    setEmail(e.target.value)
-                    setMemberError('')
-                  }}
-                  placeholder="ansh@company.com"
-                  className="w-full rounded border border-slate-200 px-2.5 py-1.5 text-[13px] text-slate-900 placeholder:text-slate-400 focus:border-[#1E3A5F] focus:outline-none"
-                />
-              </div>
-
-              <div>
-                <label className="mb-1 block text-xs font-medium text-slate-700">
-                  Role
-                </label>
-                <input
-                  type="text"
-                  list="meetflow-roles-list"
-                  value={roleInput}
-                  onChange={(e) => setRoleInput(e.target.value)}
-                  placeholder="Select or type role"
-                  className="w-full rounded border border-slate-200 px-2.5 py-1.5 text-[13px] text-slate-900 placeholder:text-slate-400 focus:border-[#1E3A5F] focus:outline-none"
-                />
-                <datalist id="meetflow-roles-list">
-                  {roles.map((r) => (
-                    <option key={r.id} value={r.name} />
-                  ))}
-                </datalist>
-              </div>
+      {/* Add/Edit Member + Custom Roles (Admin only) */}
+      {isAdmin && (
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+          <div className="rounded-md border border-slate-200 bg-white p-4 lg:col-span-2">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-2.5">
+              <h2 className="text-[13px] font-semibold text-slate-900">
+                {editingMemberId ? 'Edit Team Member' : 'Add Team Member'}
+              </h2>
+              {editingMemberId && (
+                <button
+                  type="button"
+                  onClick={cancelEditMember}
+                  className="text-xs text-slate-500 hover:text-slate-700"
+                >
+                  Cancel editing
+                </button>
+              )}
             </div>
 
-            <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
-              <span className="text-[11px] text-slate-400">
-                Any new role typed here is saved automatically.
-              </span>
+            <form onSubmit={handleMemberSubmit} className="mt-3 space-y-3">
+              {memberError && (
+                <div className="rounded border border-rose-200 bg-rose-50 px-3 py-1.5 text-xs text-rose-700">
+                  {memberError}
+                </div>
+              )}
+
+              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-4">
+                <div>
+                  <label className="mb-1 block text-xs font-medium text-slate-700">
+                    Name <span className="text-rose-600">*</span>
+                  </label>
+                  <input
+                    type="text"
+                    value={name}
+                    onChange={(e) => {
+                      setName(e.target.value)
+                      setMemberError('')
+                    }}
+                    placeholder="e.g., Ansh"
+                    className="w-full rounded border border-slate-200 px-2.5 py-1.5 text-[13px] text-slate-900 placeholder:text-slate-400 focus:border-[#1E3A5F] focus:outline-none"
+                  />
+                </div>
+
+                <div>
+                  <label className="mb-1 block text-xs font-medium text-slate-700">
+                    Email (optional)
+                  </label>
+                  <input
+                    type="email"
+                    value={email}
+                    onChange={(e) => {
+                      setEmail(e.target.value)
+                      setMemberError('')
+                    }}
+                    placeholder="ansh@company.com"
+                    className="w-full rounded border border-slate-200 px-2.5 py-1.5 text-[13px] text-slate-900 placeholder:text-slate-400 focus:border-[#1E3A5F] focus:outline-none"
+                  />
+                </div>
+
+                <div>
+                  <label className="mb-1 block text-xs font-medium text-slate-700">
+                    Responsibility Role
+                  </label>
+                  <input
+                    type="text"
+                    list="meetflow-roles-list"
+                    value={roleInput}
+                    onChange={(e) => setRoleInput(e.target.value)}
+                    placeholder="Select or type role"
+                    className="w-full rounded border border-slate-200 px-2.5 py-1.5 text-[13px] text-slate-900 placeholder:text-slate-400 focus:border-[#1E3A5F] focus:outline-none"
+                  />
+                  <datalist id="meetflow-roles-list">
+                    {roles.map((r) => (
+                      <option key={r.id} value={r.name} />
+                    ))}
+                  </datalist>
+                </div>
+
+                <div>
+                  <label className="mb-1 block text-xs font-medium text-slate-700">
+                    Access Level
+                  </label>
+                  <select
+                    value={accessRole}
+                    onChange={(e) => setAccessRole(e.target.value)}
+                    className="w-full rounded border border-slate-200 bg-white px-2.5 py-1.5 text-[13px] text-slate-900 focus:border-[#1E3A5F] focus:outline-none"
+                  >
+                    <option value="MEMBER">Member</option>
+                    <option value="ADMIN">Admin</option>
+                  </select>
+                </div>
+              </div>
+
+              {mode === 'api' && !editingMemberId && (
+                <div className="grid grid-cols-1 gap-2.5 rounded border border-slate-100 bg-slate-50/70 p-2.5 sm:grid-cols-2">
+                  <div>
+                    <label className="mb-1 block text-[11px] font-medium text-slate-600">
+                      Login Username (optional)
+                    </label>
+                    <input
+                      type="text"
+                      value={loginUsername}
+                      onChange={(e) => setLoginUsername(e.target.value)}
+                      placeholder="Leave blank if no login needed"
+                      className="w-full rounded border border-slate-200 bg-white px-2.5 py-1 text-xs text-slate-900 focus:border-[#1E3A5F] focus:outline-none"
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-1 block text-[11px] font-medium text-slate-600">
+                      Login Password (min 6 chars)
+                    </label>
+                    <input
+                      type="password"
+                      value={loginPassword}
+                      onChange={(e) => setLoginPassword(e.target.value)}
+                      placeholder="Optional login password"
+                      className="w-full rounded border border-slate-200 bg-white px-2.5 py-1 text-xs text-slate-900 focus:border-[#1E3A5F] focus:outline-none"
+                    />
+                  </div>
+                </div>
+              )}
+
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
+                <span className="text-[11px] text-slate-400">
+                  Any new responsibility role typed above is saved automatically.
+                </span>
+                <button
+                  type="submit"
+                  className="inline-flex items-center gap-1.5 rounded bg-[#1E3A5F] px-3 py-1.5 text-xs font-medium text-white hover:bg-[#162C49]"
+                >
+                  <UserPlus className="h-3.5 w-3.5" />
+                  {editingMemberId ? 'Save Changes' : 'Add Member'}
+                </button>
+              </div>
+            </form>
+          </div>
+
+          {/* Custom Roles Panel */}
+          <div className="rounded-md border border-slate-200 bg-white p-4">
+            <div className="border-b border-slate-100 pb-2.5">
+              <h2 className="text-[13px] font-semibold text-slate-900">
+                Custom Roles ({roles.length})
+              </h2>
+              <p className="text-xs text-slate-500">
+                Matched during meeting extraction.
+              </p>
+            </div>
+
+            <form onSubmit={handleCreateRole} className="mt-2.5 flex gap-1.5">
+              <input
+                type="text"
+                value={newRoleName}
+                onChange={(e) => {
+                  setNewRoleName(e.target.value)
+                  setRoleError('')
+                }}
+                placeholder="New role name..."
+                className="w-full rounded border border-slate-200 px-2.5 py-1.5 text-xs text-slate-900 placeholder:text-slate-400 focus:border-[#1E3A5F] focus:outline-none"
+              />
               <button
                 type="submit"
-                className="inline-flex items-center gap-1.5 rounded bg-[#1E3A5F] px-3 py-1.5 text-xs font-medium text-white hover:bg-[#162C49]"
+                className="inline-flex shrink-0 items-center gap-1 rounded border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
               >
-                <UserPlus className="h-3.5 w-3.5" />
-                {editingMemberId ? 'Save Changes' : 'Add Member'}
+                <Plus className="h-3.5 w-3.5" />
+                Add
               </button>
-            </div>
-          </form>
-        </div>
+            </form>
 
-        {/* Custom Roles Panel */}
-        <div className="rounded-md border border-slate-200 bg-white p-4">
-          <div className="border-b border-slate-100 pb-2.5">
-            <h2 className="text-[13px] font-semibold text-slate-900">
-              Custom Roles ({roles.length})
-            </h2>
-            <p className="text-xs text-slate-500">
-              Matched during meeting extraction.
-            </p>
-          </div>
+            {roleError && (
+              <p className="mt-1.5 text-xs text-rose-600">{roleError}</p>
+            )}
 
-          <form onSubmit={handleCreateRole} className="mt-2.5 flex gap-1.5">
-            <input
-              type="text"
-              value={newRoleName}
-              onChange={(e) => {
-                setNewRoleName(e.target.value)
-                setRoleError('')
-              }}
-              placeholder="New role name..."
-              className="w-full rounded border border-slate-200 px-2.5 py-1.5 text-xs text-slate-900 placeholder:text-slate-400 focus:border-[#1E3A5F] focus:outline-none"
-            />
-            <button
-              type="submit"
-              className="inline-flex shrink-0 items-center gap-1 rounded border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
-            >
-              <Plus className="h-3.5 w-3.5" />
-              Add
-            </button>
-          </form>
-
-          {roleError && (
-            <p className="mt-1.5 text-xs text-rose-600">{roleError}</p>
-          )}
-
-          <div className="mt-2.5 flex flex-wrap gap-1.5">
-            {roles.map((r) => {
-              const memberCount = teamMembers.filter(
-                (m) => m.role.toLowerCase() === r.name.toLowerCase()
-              ).length
-              return (
-                <span
-                  key={r.id}
-                  className="inline-flex items-center gap-1 rounded border border-slate-200 bg-slate-50 px-2 py-0.5 text-xs text-slate-700"
-                >
-                  <Tag className="h-3 w-3 text-slate-400" />
-                  <span>{r.name}</span>
-                  <span className="tabular-nums text-[11px] text-slate-400">
-                    ({memberCount})
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => setRoleToDelete(r)}
-                    className="rounded p-0.5 text-slate-400 hover:bg-slate-200 hover:text-slate-700"
-                    aria-label={`Remove role ${r.name}`}
+            <div className="mt-2.5 flex flex-wrap gap-1.5">
+              {roles.map((r) => {
+                const memberCount = teamMembers.filter(
+                  (m) => m.role.toLowerCase() === r.name.toLowerCase()
+                ).length
+                return (
+                  <span
+                    key={r.id}
+                    className="inline-flex items-center gap-1 rounded border border-slate-200 bg-slate-50 px-2 py-0.5 text-xs text-slate-700"
                   >
-                    <X className="h-3 w-3" />
-                  </button>
-                </span>
-              )
-            })}
+                    <Tag className="h-3 w-3 text-slate-400" />
+                    <span>{r.name}</span>
+                    <span className="tabular-nums text-[11px] text-slate-400">
+                      ({memberCount})
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setRoleToDelete(r)}
+                      className="rounded p-0.5 text-slate-400 hover:bg-slate-200 hover:text-slate-700"
+                      aria-label={`Remove role ${r.name}`}
+                    >
+                      <X className="h-3 w-3" />
+                    </button>
+                  </span>
+                )
+              })}
+            </div>
           </div>
         </div>
-      </div>
+      )}
 
       {/* Team Directory + Member Tasks */}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
@@ -287,9 +359,12 @@ export function TeamMembersPage() {
               <thead>
                 <tr className="border-b border-slate-200 bg-slate-50/70 text-[11px] font-medium uppercase tracking-wider text-slate-500">
                   <th className="px-3.5 py-2">Name</th>
-                  <th className="px-3 py-2">Role</th>
+                  <th className="px-3 py-2">Responsibility Role</th>
+                  <th className="px-3 py-2">Access</th>
                   <th className="px-3 py-2">Assigned Tasks</th>
-                  <th className="w-20 px-3 py-2 text-right">Actions</th>
+                  {isAdmin && (
+                    <th className="w-20 px-3 py-2 text-right">Actions</th>
+                  )}
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 text-[13px]">
@@ -326,6 +401,17 @@ export function TeamMembersPage() {
                         )}
                       </td>
                       <td className="px-3 py-2">
+                        <span
+                          className={`inline-flex rounded px-1.5 py-0.5 text-[11px] font-medium ${
+                            member.accessRole === 'ADMIN'
+                              ? 'bg-[#EFF3F8] text-[#1E3A5F]'
+                              : 'bg-slate-100 text-slate-600'
+                          }`}
+                        >
+                          {member.accessRole === 'ADMIN' ? 'Admin' : 'Member'}
+                        </span>
+                      </td>
+                      <td className="px-3 py-2">
                         <button
                           type="button"
                           onClick={() => setSelectedMemberId(member.id)}
@@ -334,28 +420,30 @@ export function TeamMembersPage() {
                           {memberTasks.length} total ({activeCount} open)
                         </button>
                       </td>
-                      <td className="px-3 py-2 text-right whitespace-nowrap">
-                        <div className="inline-flex items-center gap-0.5">
-                          <button
-                            type="button"
-                            onClick={() => startEditMember(member)}
-                            className="rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
-                            aria-label={`Edit ${member.name}`}
-                            title="Edit member"
-                          >
-                            <Pencil className="h-3.5 w-3.5" />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => setMemberToDelete(member)}
-                            className="rounded p-1 text-slate-400 hover:bg-rose-50 hover:text-rose-600"
-                            aria-label={`Remove ${member.name}`}
-                            title="Remove member"
-                          >
-                            <Trash2 className="h-3.5 w-3.5" />
-                          </button>
-                        </div>
-                      </td>
+                      {isAdmin && (
+                        <td className="px-3 py-2 text-right whitespace-nowrap">
+                          <div className="inline-flex items-center gap-0.5">
+                            <button
+                              type="button"
+                              onClick={() => startEditMember(member)}
+                              className="rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+                              aria-label={`Edit ${member.name}`}
+                              title="Edit member"
+                            >
+                              <Pencil className="h-3.5 w-3.5" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setMemberToDelete(member)}
+                              className="rounded p-1 text-slate-400 hover:bg-rose-50 hover:text-rose-600"
+                              aria-label={`Remove ${member.name}`}
+                              title="Remove member"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </button>
+                          </div>
+                        </td>
+                      )}
                     </tr>
                   )
                 })}
@@ -386,7 +474,7 @@ export function TeamMembersPage() {
           {!selectedMember ? (
             <div className="py-8 text-center">
               <p className="text-xs text-slate-500">
-                Select a member&apos;s task count to view and update their assigned tasks.
+                Select a member&apos;s task count to view assigned tasks.
               </p>
             </div>
           ) : selectedMemberTasks.length === 0 ? (
@@ -436,14 +524,14 @@ export function TeamMembersPage() {
         title="Remove Team Member"
         message={`Remove "${memberToDelete?.name}" from the team? Any tasks assigned to them will become Unassigned.`}
         confirmLabel="Remove Member"
-        onConfirm={() => {
+        onConfirm={async () => {
           if (selectedMemberId === memberToDelete.id) {
             setSelectedMemberId(null)
           }
           if (editingMemberId === memberToDelete.id) {
             cancelEditMember()
           }
-          removeTeamMember(memberToDelete.id)
+          await removeTeamMember(memberToDelete.id)
           setMemberToDelete(null)
         }}
         onCancel={() => setMemberToDelete(null)}
@@ -454,8 +542,8 @@ export function TeamMembersPage() {
         title="Remove Custom Role"
         message={`Remove the "${roleToDelete?.name}" role? Team members with this role will have their role cleared.`}
         confirmLabel="Remove Role"
-        onConfirm={() => {
-          deleteRole(roleToDelete.id)
+        onConfirm={async () => {
+          await deleteRole(roleToDelete.id)
           setRoleToDelete(null)
         }}
         onCancel={() => setRoleToDelete(null)}

@@ -12,6 +12,7 @@ export function ActionItemsPage() {
     tasks,
     teamMembers,
     meetings,
+    isAdmin,
     addTask,
     updateTask,
     deleteTask,
@@ -99,24 +100,28 @@ export function ActionItemsPage() {
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h1 className="text-lg font-semibold tracking-tight text-slate-900">
-            Action Items
+            {isAdmin ? 'Action Items' : 'My Action Items'}
           </h1>
           <p className="text-xs text-slate-500">
-            Manage ownership, deadlines, and progress across all meeting and manual tasks.
+            {isAdmin
+              ? 'Manage ownership, deadlines, and progress across all meeting and manual tasks.'
+              : 'Track your assigned deadlines and update task progress.'}
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={() => {
-            setEditingTask(null)
-            setModalOpen(true)
-          }}
-          className="inline-flex items-center gap-1.5 rounded bg-[#1E3A5F] px-3 py-1.5 text-xs font-medium text-white hover:bg-[#162C49]"
-        >
-          <Plus className="h-3.5 w-3.5" />
-          New Action Item
-        </button>
+        {isAdmin && (
+          <button
+            type="button"
+            onClick={() => {
+              setEditingTask(null)
+              setModalOpen(true)
+            }}
+            className="inline-flex items-center gap-1.5 rounded bg-[#1E3A5F] px-3 py-1.5 text-xs font-medium text-white hover:bg-[#162C49]"
+          >
+            <Plus className="h-3.5 w-3.5" />
+            New Action Item
+          </button>
+        )}
       </div>
 
       {/* Compact Filters Bar */}
@@ -146,20 +151,22 @@ export function ActionItemsPage() {
           ))}
         </select>
 
-        <select
-          value={ownerFilter}
-          onChange={(e) => setOwnerFilter(e.target.value)}
-          aria-label="Filter by owner"
-          className="rounded border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-700 focus:border-[#1E3A5F] focus:outline-none"
-        >
-          <option value="All">All Owners</option>
-          <option value="Unassigned">Unassigned</option>
-          {teamMembers.map((m) => (
-            <option key={m.id} value={m.id}>
-              {m.name} {m.role ? `(${m.role})` : ''}
-            </option>
-          ))}
-        </select>
+        {isAdmin && (
+          <select
+            value={ownerFilter}
+            onChange={(e) => setOwnerFilter(e.target.value)}
+            aria-label="Filter by owner"
+            className="rounded border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-700 focus:border-[#1E3A5F] focus:outline-none"
+          >
+            <option value="All">All Owners</option>
+            <option value="Unassigned">Unassigned</option>
+            {teamMembers.map((m) => (
+              <option key={m.id} value={m.id}>
+                {m.name} {m.role ? `(${m.role})` : ''}
+              </option>
+            ))}
+          </select>
+        )}
 
         <button
           type="button"
@@ -194,12 +201,17 @@ export function ActionItemsPage() {
         tasks={filteredTasks}
         teamMembers={teamMembers}
         meetings={meetings}
+        canEdit={isAdmin}
         onStatusChange={(id, status) => updateTask(id, { status })}
-        onEdit={(task) => {
-          setEditingTask(task)
-          setModalOpen(true)
-        }}
-        onDelete={(task) => setTaskToDelete(task)}
+        onEdit={
+          isAdmin
+            ? (task) => {
+                setEditingTask(task)
+                setModalOpen(true)
+              }
+            : undefined
+        }
+        onDelete={isAdmin ? (task) => setTaskToDelete(task) : undefined}
         emptyTitle={
           hasActiveFilters
             ? 'No tasks match the current filters'
@@ -208,7 +220,9 @@ export function ActionItemsPage() {
         emptyDescription={
           hasActiveFilters
             ? 'Try adjusting or clearing your search and filters.'
-            : 'Create a task manually or extract action items from Meeting Notes.'
+            : isAdmin
+              ? 'Create a task manually or extract action items from Meeting Notes.'
+              : 'No tasks are assigned to your account.'
         }
       />
 
@@ -217,11 +231,11 @@ export function ActionItemsPage() {
         task={editingTask}
         teamMembers={teamMembers}
         meetings={meetings}
-        onSave={(payload) => {
+        onSave={async (payload) => {
           if (editingTask) {
-            updateTask(editingTask.id, payload)
+            await updateTask(editingTask.id, payload)
           } else {
-            addTask(payload)
+            await addTask(payload)
           }
           setModalOpen(false)
           setEditingTask(null)
@@ -237,8 +251,8 @@ export function ActionItemsPage() {
         title="Delete Action Item"
         message={`Delete "${taskToDelete?.title}"? This action cannot be undone.`}
         confirmLabel="Delete Task"
-        onConfirm={() => {
-          deleteTask(taskToDelete.id)
+        onConfirm={async () => {
+          await deleteTask(taskToDelete.id)
           setTaskToDelete(null)
         }}
         onCancel={() => setTaskToDelete(null)}

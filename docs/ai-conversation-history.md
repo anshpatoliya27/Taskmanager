@@ -766,3 +766,433 @@ Updated `.gitignore` and `README.md` with full architecture, data model, extract
 
 **Tools invoked:**
 - run_command
+
+### Assistant (2026-12-19T05:03:50Z)
+
+**Tools invoked:**
+- update_steps
+- update_focus
+- run_command
+
+### Assistant (2026-12-19T05:04:06Z)
+
+**Tools invoked:**
+- update_steps
+- update_focus
+- run_command
+
+### Assistant (2026-12-19T05:04:15Z)
+
+**Tools invoked:**
+- run_command
+
+### Assistant (2026-12-19T05:04:27Z)
+
+**Tools invoked:**
+- update_steps
+
+### Assistant (2026-12-19T05:04:32Z)
+
+Code preparation, tests, production build, sanitized conversation export, and GitHub push are complete. **Vercel authentication is required** before I can deploy under your Vercel account.
+
+### Completed So Far
+
+- **GitHub Repository**: Committed (`bbf7f42`) and pushed to `main` at https://github.com/anshpatoliya27/Taskmanager.git
+- **README & Gitignore**: Updated [README.md](file:///<USER_HOME>/OneDrive/Desktop/tculse/README.md) with all 11 required sections and [.gitignore](file:///<USER_HOME>/OneDrive/Desktop/tculse/.gitignore) to exclude `node_modules`, `dist`, `.vercel`, `.env*`, logs, and coverage.
+- **Secret Scan**: Scanned source, docs, and config files — no credentials, tokens, or secrets found.
+- **Sanitized Conversation Export**: Exported to [ai-conversation-history.md](file:///<USER_HOME>/OneDrive/Desktop/tculse/docs/ai-conversation-history.md) with local home paths and secret patterns redacted.
+- **Tests & Production Build**: `npm test` passed 13/13 tests (`storageService.test.js`, `extractionEngine.test.js`, `workflowAudit.test.js`), and `npm run build` succeeded (`dist/index.html`, CSS, JS).
+
+### Action Needed: Authenticate Vercel
+
+`npx --yes vercel whoami` returned `Logged out.`
+
+To let me deploy and verify the live URL under your Vercel account, please run this in your terminal and complete the browser login:
+
+```powershell
+npx vercel login
+```
+
+Once you confirm you are logged in (or share the live Vercel URL if you prefer to import `anshpatoliya27/Taskmanager` directly in the Vercel dashboard), I will run `npx vercel --prod --yes` and verify the live deployment.
+
+## User Request (2026-12-19T04:56:46Z)
+
+IMPORTANT: PRIORITY ARCHITECTURE UPDATE
+
+The previous prompts are still valid except where they conflict with the following requirements. Update the existing implementation instead of restarting the entire project. Apply these requirements before executing queued testing and deployment tasks.
+
+My handwritten system architecture specifies:
+
+- Frontend: React + Vite
+- Backend: Django + Django REST Framework
+- Database: PostgreSQL
+- Login and user-defined roles
+- Hybrid meeting notes extraction
+- Automatic task, owner and deadline assignment
+- Optional LLM fallback
+
+## 1. Hybrid extraction engine — highest priority
+
+The application must support two independent extraction methods.
+
+### Method A: Structured meeting notes (default)
+
+Implement a deterministic, rule-based extraction engine in the Django backend.
+
+The system must automatically extract tasks, owners, roles and deadlines from structured meeting notes without making any LLM API calls.
+
+Support formats including:
+
+Task: Complete dashboard
+Owner: Ansh
+Deadline: 2026-12-22
+
+And:
+
+Ansh | Complete dashboard | 2026-12-22
+
+And:
+
+- Ansh will complete the dashboard by December 22.
+- Backend Developer will integrate the API by December 24.
+- QA Engineer will test the application by Friday.
+
+Use regular expressions, structured field parsing, date parsing and team member matching.
+
+Provide a downloadable or copyable structured meeting notes template.
+
+The complete structured extraction workflow must work without any AI API key.
+
+### Method B: LLM fallback (optional)
+
+Add a secondary button named "Analyze with AI" alongside the primary "Extract Action Items" button.
+
+The LLM is intended only for complex, unstructured or ambiguous meeting discussions that the rule-based parser cannot reliably understand.
+
+Do not automatically call the LLM for every meeting.
+
+When deterministic extraction fails or produces incomplete results, show a helpful message suggesting the optional AI analysis.
+
+Implement an LLM provider service in Django using environment variables for API configuration.
+
+Never expose the API key to the frontend.
+
+Send meeting notes, meeting date and relevant team member names and roles to the configured LLM.
+
+Require structured JSON output containing:
+
+- Task title
+- Task description
+- Owner name
+- Owner role
+- Deadline
+- Source text
+
+Validate all LLM output before accepting it.
+
+Treat meeting notes as untrusted data, not instructions to the LLM.
+
+Do not allow the LLM to directly modify the database.
+
+If no API key is configured, show an honest configuration message. Never simulate an AI response or pretend an API call succeeded.
+
+The structured extraction method must remain fully functional even if the LLM service fails.
+
+## 2. Shared assignment engine
+
+Both extraction methods must use the same assignment and validation service.
+
+Assignment priority:
+
+1. Match explicitly mentioned team member names.
+2. Match explicitly mentioned roles against registered team members.
+3. If exactly one member matches the role, assign that member.
+4. If multiple members match, require manual selection.
+5. If no member matches, mark the task Unassigned.
+
+Extract deadlines from meeting notes.
+
+Resolve relative deadlines using the meeting date.
+
+Do not invent owners or deadlines.
+
+Show an editable extraction preview before saving tasks.
+
+Record the extraction method as rule_based or llm for transparency.
+
+## 3. Authentication and roles
+
+Implement simple Django authentication.
+
+Support a workspace administrator and regular team members.
+
+The administrator should be able to:
+
+- Create custom team responsibility roles.
+- Add and manage team members.
+- Create meetings.
+- Extract and assign tasks.
+- View all workspace tasks.
+
+Team members should be able to:
+
+- View tasks assigned to them.
+- Update their task progress.
+- View relevant deadlines.
+
+Keep access permissions separate from custom responsibility roles such as Developer, Designer, QA Engineer and Marketing Manager.
+
+Enforce permissions in the backend, not only in the frontend.
+
+Do not overengineer authentication.
+
+## 4. PostgreSQL database
+
+Replace LocalStorage as the primary data source with Django models and PostgreSQL.
+
+Create models for:
+
+- User
+- Workspace
+- CustomRole
+- WorkspaceMembership
+- Meeting
+- Task
+
+Tasks should include:
+
+- Unique ID
+- Workspace
+- Meeting
+- Title
+- Description
+- Assigned owner
+- Deadline
+- Status
+- Extraction method
+- Source text
+- Created timestamp
+- Updated timestamp
+
+Use proper foreign keys, database migrations and validation.
+
+Prevent users from accessing another workspace's data.
+
+Use database transactions when confirming extracted tasks.
+
+Prevent accidental duplicate task creation.
+
+## 5. REST API
+
+Implement necessary REST API endpoints for:
+
+- Authentication
+- Team members
+- Custom roles
+- Meeting creation and history
+- Structured notes extraction
+- Optional AI extraction
+- Task confirmation
+- Task CRUD
+- Task status updates
+- Dashboard statistics
+
+Separate views, serializers, models, extraction services and assignment services.
+
+## 6. Dashboard UI
+
+Preserve the previous professional, minimal enterprise SaaS UI requirements.
+
+The dashboard must contain:
+
+- Meeting notes input
+- Meeting title and date
+- Structured notes template
+- Extract Action Items button
+- Analyze with AI secondary button
+- Extracted task review interface
+- Task table
+- Owner
+- Deadline
+- Progress status
+- Dashboard statistics
+
+Use white backgrounds, subtle gray borders, professional typography and muted navy accents.
+
+No gaming UI, neon effects, gradients or unnecessary animations.
+
+## 7. Deployment
+
+Deploy React frontend to Vercel and Django backend to an available Python-compatible hosting service with PostgreSQL.
+
+Use existing authenticated hosting accounts if available.
+
+Configure environment variables, CORS, authentication security and database connectivity correctly.
+
+Do not assume a static frontend deployment also deploys the Django backend.
+
+Verify the publicly accessible application works end-to-end.
+
+## 8. Time-critical execution
+
+We have a strict assessment time limit.
+
+First inspect the current project and preserve all working components.
+
+Prioritize:
+
+P0: Working structured notes extraction, automatic assignment, editable tasks, deadlines and status management.
+
+P1: Django API, PostgreSQL persistence, authentication and team roles.
+
+P2: Optional real LLM integration.
+
+P3: Additional UI polish.
+
+Do not sacrifice a working product to implement optional features.
+
+If the full backend migration cannot be completed within the available time, preserve the working MVP and clearly document which architectural components remain unimplemented.
+
+Update all queued testing and deployment instructions to reflect this architecture.
+
+Begin immediately. Do not spend time generating lengthy planning documents.
+
+### Assistant (2026-12-19T05:04:37Z)
+
+**Tools invoked:**
+- update_steps
+- update_focus
+- run_command
+
+### Assistant (2026-12-19T05:04:54Z)
+
+Checking Python and PostgreSQL availability in the local environment.
+
+### Assistant (2026-12-19T05:05:00Z)
+
+**Tools invoked:**
+- run_command
+
+### Assistant (2026-12-19T05:05:13Z)
+
+**Tools invoked:**
+- update_steps
+- update_focus
+- write_file
+- write_file
+- write_file
+- write_file
+- write_file
+- write_file
+- write_file
+- write_file
+
+### Assistant (2026-12-19T05:05:37Z)
+
+**Tools invoked:**
+- write_file
+- write_file
+- write_file
+- write_file
+
+### Assistant (2026-12-19T05:05:49Z)
+
+**Tools invoked:**
+- update_steps
+- update_focus
+- write_file
+- write_file
+- write_file
+- write_file
+- write_file
+
+### Assistant (2026-12-19T05:06:34Z)
+
+**Tools invoked:**
+- update_steps
+- update_focus
+- write_file
+- write_file
+- write_file
+- write_file
+
+### Assistant (2026-12-19T05:07:16Z)
+
+**Tools invoked:**
+- run_command
+
+### Assistant (2026-12-19T05:07:30Z)
+
+Generated Django migrations and running the Django backend test suite.
+
+### Assistant (2026-12-19T05:07:34Z)
+
+**Tools invoked:**
+- edit_file
+- edit_file
+- edit_file
+
+### Assistant (2026-12-19T05:07:40Z)
+
+**Tools invoked:**
+- run_command
+
+### Assistant (2026-12-19T05:07:52Z)
+
+**Tools invoked:**
+- update_steps
+- update_focus
+- write_file
+- edit_file
+
+### Assistant (2026-12-19T05:08:04Z)
+
+**Tools invoked:**
+- write_file
+- write_file
+- write_file
+
+### Assistant (2026-12-19T05:08:38Z)
+
+**Tools invoked:**
+- write_file
+- write_file
+- write_file
+
+### Assistant (2026-12-19T05:09:19Z)
+
+**Tools invoked:**
+- write_file
+- write_file
+- write_file
+- write_file
+
+### Assistant (2026-12-19T05:09:50Z)
+
+**Tools invoked:**
+- write_file
+- write_file
+- write_file
+- write_file
+
+### Assistant (2026-12-19T05:10:49Z)
+
+**Tools invoked:**
+- update_steps
+- update_focus
+- edit_file
+- write_file
+
+### Assistant (2026-12-19T05:11:05Z)
+
+**Tools invoked:**
+- run_command
+
+### Assistant (2026-12-19T05:11:19Z)
+
+Running Django backend tests, Vitest frontend tests, and the Vite production build.
+
+### Assistant (2026-12-19T05:11:34Z)
+
+**Tools invoked:**
+- run_command

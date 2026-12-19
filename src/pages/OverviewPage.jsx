@@ -3,10 +3,13 @@ import {
   AlertCircle,
   ArrowRight,
   Calendar,
+  Copy,
+  Download,
   FileText,
   ListTodo,
   Sparkles,
   Users,
+  Wand2,
 } from 'lucide-react'
 import { ActionItemsTable } from '../components/ActionItemsTable'
 import { ConfirmDialog } from '../components/ConfirmDialog'
@@ -14,6 +17,7 @@ import { ExtractionReviewPanel } from '../components/ExtractionReviewPanel'
 import { StatusDot } from '../components/StatusBadge'
 import { TaskModal } from '../components/TaskModal'
 import { useApp } from '../context/AppContext'
+import { STRUCTURED_NOTES_TEMPLATE } from '../data/sampleData'
 import { useExtractionDraft } from '../hooks/useExtractionDraft'
 import { formatDisplayDate, isTaskOverdue } from '../utils/dateUtils'
 
@@ -24,6 +28,9 @@ export function OverviewPage({ onNavigate, onSelectMeeting }) {
     tasks,
     meetings,
     teamMembers,
+    mode,
+    isAdmin,
+    notify,
     updateTask,
     deleteTask,
     loadDemoWorkspace,
@@ -63,7 +70,35 @@ export function OverviewPage({ onNavigate, onSelectMeeting }) {
   const recentMeetings = useMemo(() => meetings.slice(0, 5), [meetings])
 
   const isEmptyWorkspace =
-    teamMembers.length === 0 && meetings.length === 0 && tasks.length === 0
+    mode === 'offline' &&
+    teamMembers.length === 0 &&
+    meetings.length === 0 &&
+    tasks.length === 0
+
+  const handleCopyTemplate = async () => {
+    try {
+      if (navigator?.clipboard?.writeText) {
+        await navigator.clipboard.writeText(STRUCTURED_NOTES_TEMPLATE)
+      }
+      draft.setNotes(STRUCTURED_NOTES_TEMPLATE)
+      notify('Structured meeting notes template applied & copied', 'info')
+    } catch {
+      draft.setNotes(STRUCTURED_NOTES_TEMPLATE)
+      notify('Structured meeting notes template inserted', 'info')
+    }
+  }
+
+  const handleDownloadTemplate = () => {
+    const blob = new Blob([STRUCTURED_NOTES_TEMPLATE], {
+      type: 'text/plain;charset=utf-8',
+    })
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = 'meetflow-structured-template.txt'
+    a.click()
+    URL.revokeObjectURL(url)
+  }
 
   return (
     <div className="space-y-4">
@@ -74,7 +109,9 @@ export function OverviewPage({ onNavigate, onSelectMeeting }) {
             Overview
           </h1>
           <p className="text-xs text-slate-500">
-            Capture meeting notes, confirm extracted tasks, and track team follow-through.
+            {isAdmin
+              ? 'Capture meeting notes, confirm extracted tasks, and track team follow-through.'
+              : 'View your assigned tasks, deadlines, and update progress.'}
           </p>
         </div>
 
@@ -153,86 +190,135 @@ export function OverviewPage({ onNavigate, onSelectMeeting }) {
 
       {/* Primary Workspace: Meeting Notes Input + Recent Meetings */}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
-        <div className="rounded-md border border-slate-200 bg-white p-4 lg:col-span-2">
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-2.5">
-            <div>
-              <h2 className="text-[13px] font-semibold text-slate-900">
-                Extract Tasks from Meeting Notes
-              </h2>
-              <p className="text-xs text-slate-500">
-                Workflow: Add team → Paste notes → Extract &amp; review → Confirm tasks
-              </p>
+        {isAdmin ? (
+          <div className="rounded-md border border-slate-200 bg-white p-4 lg:col-span-2">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-2.5">
+              <div>
+                <h2 className="text-[13px] font-semibold text-slate-900">
+                  Extract Tasks from Meeting Notes
+                </h2>
+                <p className="text-xs text-slate-500">
+                  Deterministic structured extraction runs by default; optional AI fallback is available for unstructured notes.
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={handleCopyTemplate}
+                  className="inline-flex items-center gap-1 rounded border border-slate-200 bg-white px-2 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                  title="Insert & copy structured template"
+                >
+                  <Copy className="h-3 w-3 text-slate-400" />
+                  Template
+                </button>
+                <button
+                  type="button"
+                  onClick={handleDownloadTemplate}
+                  className="inline-flex items-center gap-1 rounded border border-slate-200 bg-white px-2 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                  title="Download structured template (.txt)"
+                >
+                  <Download className="h-3 w-3 text-slate-400" />
+                  .txt
+                </button>
+                <button
+                  type="button"
+                  onClick={draft.loadSampleMeeting}
+                  className="rounded border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                >
+                  Load Sample Meeting
+                </button>
+              </div>
             </div>
-            <button
-              type="button"
-              onClick={draft.loadSampleMeeting}
-              className="rounded border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50"
-            >
-              Load Sample Meeting
-            </button>
-          </div>
 
-          <div className="mt-3 space-y-2.5">
-            {draft.validationError && (
-              <div className="rounded border border-rose-200 bg-rose-50 px-3 py-1.5 text-xs text-rose-700">
-                {draft.validationError}
-              </div>
-            )}
+            <div className="mt-3 space-y-2.5">
+              {draft.validationError && (
+                <div className="rounded border border-rose-200 bg-rose-50 px-3 py-1.5 text-xs text-rose-700">
+                  {draft.validationError}
+                </div>
+              )}
 
-            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
-              <div className="sm:col-span-2">
-                <label className="mb-1 block text-xs font-medium text-slate-700">
-                  Meeting Title
-                </label>
-                <input
-                  type="text"
-                  value={draft.title}
-                  onChange={(e) => draft.setTitle(e.target.value)}
-                  placeholder="e.g., Weekly Product Sync"
-                  className="w-full rounded border border-slate-200 px-2.5 py-1.5 text-[13px] text-slate-900 placeholder:text-slate-400 focus:border-[#1E3A5F] focus:outline-none"
-                />
+              {draft.aiError && (
+                <div className="rounded border border-amber-200 bg-amber-50 px-3 py-1.5 text-xs text-amber-900">
+                  {draft.aiError}
+                </div>
+              )}
+
+              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+                <div className="sm:col-span-2">
+                  <label className="mb-1 block text-xs font-medium text-slate-700">
+                    Meeting Title
+                  </label>
+                  <input
+                    type="text"
+                    value={draft.title}
+                    onChange={(e) => draft.setTitle(e.target.value)}
+                    placeholder="e.g., Weekly Product Sync"
+                    className="w-full rounded border border-slate-200 px-2.5 py-1.5 text-[13px] text-slate-900 placeholder:text-slate-400 focus:border-[#1E3A5F] focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-medium text-slate-700">
+                    Meeting Date
+                  </label>
+                  <input
+                    type="date"
+                    value={draft.meetingDate}
+                    onChange={(e) => draft.setMeetingDate(e.target.value)}
+                    className="tabular-nums w-full rounded border border-slate-200 px-2.5 py-1.5 text-[13px] text-slate-900 focus:border-[#1E3A5F] focus:outline-none"
+                  />
+                </div>
               </div>
+
               <div>
                 <label className="mb-1 block text-xs font-medium text-slate-700">
-                  Meeting Date
+                  Meeting Notes
                 </label>
-                <input
-                  type="date"
-                  value={draft.meetingDate}
-                  onChange={(e) => draft.setMeetingDate(e.target.value)}
-                  className="tabular-nums w-full rounded border border-slate-200 px-2.5 py-1.5 text-[13px] text-slate-900 focus:border-[#1E3A5F] focus:outline-none"
+                <textarea
+                  rows={4}
+                  value={draft.notes}
+                  onChange={(e) => draft.setNotes(e.target.value)}
+                  placeholder={`Supported structured formats:\nTask: Complete dashboard\nOwner: Ansh\nDeadline: 2026-12-22\n\nOr: Ansh | Complete dashboard | 2026-12-22\nOr: - Backend Developer will integrate the API by December 24.`}
+                  className="w-full rounded border border-slate-200 px-2.5 py-2 text-[13px] text-slate-900 placeholder:text-slate-400 focus:border-[#1E3A5F] focus:outline-none"
                 />
               </div>
-            </div>
 
-            <div>
-              <label className="mb-1 block text-xs font-medium text-slate-700">
-                Meeting Notes
-              </label>
-              <textarea
-                rows={4}
-                value={draft.notes}
-                onChange={(e) => draft.setNotes(e.target.value)}
-                placeholder={`Paste structured or semi-structured notes:\n- Ansh will complete the dashboard by December 22.\n- Priya needs to test the API by Friday.\n- Developer: Complete API integration. Deadline: 2026-12-24.`}
-                className="w-full rounded border border-slate-200 px-2.5 py-2 text-[13px] text-slate-900 placeholder:text-slate-400 focus:border-[#1E3A5F] focus:outline-none"
-              />
-            </div>
-
-            <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
-              <span className="text-[11px] text-slate-500">
-                Relative dates resolve from the meeting date above.
-              </span>
-              <button
-                type="button"
-                onClick={draft.runExtraction}
-                className="inline-flex items-center gap-1.5 rounded bg-[#1E3A5F] px-3.5 py-1.5 text-xs font-medium text-white hover:bg-[#162C49]"
-              >
-                <Sparkles className="h-3.5 w-3.5" />
-                Extract Action Items
-              </button>
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
+                <span className="text-[11px] text-slate-500">
+                  Relative dates resolve from the meeting date above.
+                </span>
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    disabled={draft.analyzingAi || draft.extracting}
+                    onClick={draft.runAiExtraction}
+                    className="inline-flex items-center gap-1.5 rounded border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-60"
+                  >
+                    <Wand2 className="h-3.5 w-3.5 text-slate-500" />
+                    {draft.analyzingAi ? 'Analyzing...' : 'Analyze with AI'}
+                  </button>
+                  <button
+                    type="button"
+                    disabled={draft.extracting || draft.analyzingAi}
+                    onClick={draft.runExtraction}
+                    className="inline-flex items-center gap-1.5 rounded bg-[#1E3A5F] px-3.5 py-1.5 text-xs font-medium text-white hover:bg-[#162C49] disabled:opacity-60"
+                  >
+                    <Sparkles className="h-3.5 w-3.5" />
+                    {draft.extracting ? 'Extracting...' : 'Extract Action Items'}
+                  </button>
+                </div>
+              </div>
             </div>
           </div>
-        </div>
+        ) : (
+          <div className="rounded-md border border-slate-200 bg-white p-4 lg:col-span-2">
+            <h2 className="text-[13px] font-semibold text-slate-900">
+              Member Workspace View
+            </h2>
+            <p className="mt-1 text-xs text-slate-500">
+              You are signed in as a team member. You can review your assigned tasks, inspect deadlines, and update task progress below. Only workspace administrators can create meetings or extract new tasks.
+            </p>
+          </div>
+        )}
 
         {/* Recent Meetings Panel */}
         <div className="flex flex-col rounded-md border border-slate-200 bg-white p-4">
@@ -300,24 +386,28 @@ export function OverviewPage({ onNavigate, onSelectMeeting }) {
       </div>
 
       {/* Inline Editable Extraction Review */}
-      <ExtractionReviewPanel
-        draftItems={draft.draftItems}
-        skippedCount={draft.skippedCount}
-        teamMembers={teamMembers}
-        isConfirmed={draft.isConfirmed}
-        onUpdateItem={draft.updateDraftItem}
-        onRemoveItem={draft.removeDraftItem}
-        onAddManualDraft={draft.addManualDraftItem}
-        onConfirmSave={draft.confirmSave}
-        onDiscard={draft.discardDraft}
-      />
+      {isAdmin && (
+        <ExtractionReviewPanel
+          draftItems={draft.draftItems}
+          skippedCount={draft.skippedCount}
+          extractionMethod={draft.extractionMethod}
+          suggestion={draft.suggestion}
+          teamMembers={teamMembers}
+          isConfirmed={draft.isConfirmed}
+          onUpdateItem={draft.updateDraftItem}
+          onRemoveItem={draft.removeDraftItem}
+          onAddManualDraft={draft.addManualDraftItem}
+          onConfirmSave={draft.confirmSave}
+          onDiscard={draft.discardDraft}
+        />
+      )}
 
       {/* Action Items Table Section */}
       <div className="space-y-2.5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-2.5">
             <h2 className="text-[13px] font-semibold text-slate-900">
-              Action Items
+              {isAdmin ? 'Action Items' : 'My Assigned Action Items'}
             </h2>
             <div className="flex flex-wrap items-center gap-1">
               {STATUS_FILTERS.map((filter) => {
@@ -357,9 +447,10 @@ export function OverviewPage({ onNavigate, onSelectMeeting }) {
           tasks={filteredTasks}
           teamMembers={teamMembers}
           meetings={meetings}
+          canEdit={isAdmin}
           onStatusChange={(id, status) => updateTask(id, { status })}
-          onEdit={(task) => setEditingTask(task)}
-          onDelete={(task) => setTaskToDelete(task)}
+          onEdit={isAdmin ? (task) => setEditingTask(task) : undefined}
+          onDelete={isAdmin ? (task) => setTaskToDelete(task) : undefined}
           emptyTitle={
             statusFilter === 'All'
               ? 'No action items yet'
@@ -367,7 +458,9 @@ export function OverviewPage({ onNavigate, onSelectMeeting }) {
           }
           emptyDescription={
             statusFilter === 'All'
-              ? 'Paste meeting notes above and click Extract Action Items, or load sample data.'
+              ? isAdmin
+                ? 'Paste meeting notes above and click Extract Action Items, or load sample data.'
+                : 'No tasks are currently assigned to your account.'
               : 'Select another status filter above to view tasks.'
           }
         />
@@ -378,8 +471,8 @@ export function OverviewPage({ onNavigate, onSelectMeeting }) {
         task={editingTask}
         teamMembers={teamMembers}
         meetings={meetings}
-        onSave={(updates) => {
-          updateTask(editingTask.id, updates)
+        onSave={async (updates) => {
+          await updateTask(editingTask.id, updates)
           setEditingTask(null)
         }}
         onClose={() => setEditingTask(null)}
@@ -390,8 +483,8 @@ export function OverviewPage({ onNavigate, onSelectMeeting }) {
         title="Delete Action Item"
         message={`Delete "${taskToDelete?.title}"? This action cannot be undone.`}
         confirmLabel="Delete Task"
-        onConfirm={() => {
-          deleteTask(taskToDelete.id)
+        onConfirm={async () => {
+          await deleteTask(taskToDelete.id)
           setTaskToDelete(null)
         }}
         onCancel={() => setTaskToDelete(null)}

@@ -1,18 +1,27 @@
 import { useCallback, useState } from 'react'
 import { useApp } from '../context/AppContext'
 import { getSampleMeetingDraft } from '../data/sampleData'
-import { extractActionItems } from '../engine/extractionEngine'
 import { generateId } from '../services/storageService'
 import { getTodayISO } from '../utils/dateUtils'
 
 export function useExtractionDraft() {
-  const { teamMembers, roles, saveMeetingAndTasks, notify } = useApp()
+  const {
+    extractStructuredNotes,
+    extractWithAiNotes,
+    saveMeetingAndTasks,
+    notify,
+  } = useApp()
 
   const [title, setTitle] = useState('')
   const [meetingDate, setMeetingDate] = useState(getTodayISO)
   const [notes, setNotes] = useState('')
   const [draftItems, setDraftItems] = useState(null)
   const [skippedCount, setSkippedCount] = useState(0)
+  const [extractionMethod, setExtractionMethod] = useState('rule_based')
+  const [suggestion, setSuggestion] = useState(null)
+  const [aiError, setAiError] = useState('')
+  const [extracting, setExtracting] = useState(false)
+  const [analyzingAi, setAnalyzingAi] = useState(false)
   const [isConfirmed, setIsConfirmed] = useState(false)
   const [savedMeetingId, setSavedMeetingId] = useState(null)
   const [validationError, setValidationError] = useState('')
@@ -31,6 +40,7 @@ export function useExtractionDraft() {
   const handleNotesChange = useCallback((val) => {
     setNotes(val)
     setValidationError('')
+    setAiError('')
     setIsConfirmed(false)
   }, [])
 
@@ -41,13 +51,15 @@ export function useExtractionDraft() {
     setNotes(sample.notes)
     setDraftItems(null)
     setSkippedCount(0)
+    setSuggestion(null)
+    setAiError('')
     setIsConfirmed(false)
     setSavedMeetingId(null)
     setValidationError('')
     notify('Sample meeting notes loaded — click Extract Action Items', 'info')
   }, [notify])
 
-  const runExtraction = useCallback(() => {
+  const runExtraction = useCallback(async () => {
     if (!title.trim()) {
       setValidationError('Please enter a meeting title before extracting action items.')
       return false
@@ -58,19 +70,64 @@ export function useExtractionDraft() {
     }
 
     setValidationError('')
-    const { items, skippedCount: skipped } = extractActionItems({
-      notes,
-      meetingDate: meetingDate || getTodayISO(),
-      teamMembers,
-      roles,
-    })
-    setDraftItems(items)
-    setSkippedCount(skipped)
-    setIsConfirmed(false)
-    return true
-  }, [title, notes, meetingDate, teamMembers, roles])
+    setAiError('')
+    setExtracting(true)
+    try {
+      const res = await extractStructuredNotes({
+        notes,
+        meetingDate: meetingDate || getTodayISO(),
+      })
+      setDraftItems(res.items)
+      setSkippedCount(res.skippedCount || 0)
+      setExtractionMethod(res.extractionMethod || 'rule_based')
+      setSuggestion(res.suggestion || null)
+      setIsConfirmed(false)
+      return true
+    } catch (err) {
+      setValidationError(err.message || 'Extraction failed.')
+      return false
+    } finally {
+      setExtracting(false)
+    }
+  }, [title, notes, meetingDate, extractStructuredNotes])
 
-  const saveNotesOnly = useCallback(() => {
+  const runAiExtraction = useCallback(async () => {
+    if (!title.trim()) {
+      setValidationError('Please enter a meeting title before analyzing with AI.')
+      return false
+    }
+    if (!notes.trim()) {
+      setValidationError('Please paste or enter meeting notes to analyze.')
+      return false
+    }
+
+    setValidationError('')
+    setAiError('')
+    setAnalyzingAi(true)
+    try {
+      const res = await extractWithAiNotes({
+        notes,
+        meetingDate: meetingDate || getTodayISO(),
+      })
+      setDraftItems(res.items)
+      setSkippedCount(0)
+      setExtractionMethod('llm')
+      setSuggestion(null)
+      setIsConfirmed(false)
+      notify(`AI extracted ${res.items.length} action item(s)`)
+      return true
+    } catch (err) {
+      setAiError(
+        err.message ||
+          'AI analysis is unavailable. Use structured rule-based extraction instead.'
+      )
+      return false
+    } finally {
+      setAnalyzingAi(false)
+    }
+  }, [title, notes, meetingDate, extractWithAiNotes, notify])
+
+  const saveNotesOnly = useCallback(async () => {
     if (!title.trim()) {
       setValidationError('Please enter a meeting title before saving.')
       return false
@@ -80,7 +137,7 @@ export function useExtractionDraft() {
       return false
     }
     setValidationError('')
-    const res = saveMeetingAndTasks({
+    const res = await saveMeetingAndTasks({
       existingMeetingId: savedMeetingId,
       title,
       meetingDate: meetingDate || getTodayISO(),
@@ -122,13 +179,14 @@ export function useExtractionDraft() {
       deadline: null,
       deadlineText: null,
       status: 'To Do',
-      sourceLine: '',
+      extractionMethod: 'manual',
+      sourceText: '',
     }
     setDraftItems((prev) => (prev ? [...prev, newItem] : [newItem]))
     setIsConfirmed(false)
   }, [])
 
-  const confirmSave = useCallback(() => {
+  const confirmSave = useCallback(async () => {
     if (isConfirmed) return
     if (!title.trim()) {
       setValidationError('Meeting title is required to save tasks.')
@@ -140,7 +198,7 @@ export function useExtractionDraft() {
       return
     }
 
-    const res = saveMeetingAndTasks({
+    const res = await saveMeetingAndTasks({
       existingMeetingId: savedMeetingId,
       title,
       meetingDate: meetingDate || getTodayISO(),
@@ -158,6 +216,7 @@ export function useExtractionDraft() {
   const discardDraft = useCallback(() => {
     setDraftItems(null)
     setSkippedCount(0)
+    setSuggestion(null)
     setIsConfirmed(false)
   }, [])
 
@@ -167,6 +226,8 @@ export function useExtractionDraft() {
     setNotes('')
     setDraftItems(null)
     setSkippedCount(0)
+    setSuggestion(null)
+    setAiError('')
     setIsConfirmed(false)
     setSavedMeetingId(null)
     setValidationError('')
@@ -178,6 +239,11 @@ export function useExtractionDraft() {
     notes,
     draftItems,
     skippedCount,
+    extractionMethod,
+    suggestion,
+    aiError,
+    extracting,
+    analyzingAi,
     isConfirmed,
     savedMeetingId,
     validationError,
@@ -186,6 +252,7 @@ export function useExtractionDraft() {
     setNotes: handleNotesChange,
     loadSampleMeeting,
     runExtraction,
+    runAiExtraction,
     saveNotesOnly,
     updateDraftItem,
     removeDraftItem,

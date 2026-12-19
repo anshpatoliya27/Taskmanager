@@ -166,6 +166,39 @@ describe('extractionEngine', () => {
     expect(items[6].ownerId).toBeNull()
     expect(items[6].deadline).toBeNull()
   })
+
+  it('extracts multi-line Task/Owner/Deadline blocks and positional pipe rows', () => {
+    const sample = createSampleData()
+    const notes = [
+      'Task: Complete dashboard',
+      'Owner: Ansh',
+      'Deadline: 2026-12-22',
+      '',
+      'Priya | Test the API | 2026-12-24',
+      '- Backend Developer will integrate the API by December 24.',
+    ].join('\n')
+
+    const { items } = extractActionItems({
+      notes,
+      meetingDate: '2026-12-19',
+      teamMembers: sample.teamMembers,
+      roles: sample.roles,
+    })
+
+    expect(items).toHaveLength(3)
+    expect(items[0].title).toBe('Complete dashboard')
+    expect(items[0].ownerId).toBe('mem-ansh')
+    expect(items[0].deadline).toBe('2026-12-22')
+    expect(items[0].extractionMethod).toBe('rule_based')
+
+    expect(items[1].title).toBe('Test the API')
+    expect(items[1].ownerId).toBe('mem-priya')
+    expect(items[1].deadline).toBe('2026-12-24')
+
+    expect(items[2].title).toBe('Integrate the API')
+    expect(items[2].mentionedRole).toBe('Backend Developer')
+    expect(items[2].deadline).toBe('2026-12-24')
+  })
 })
 
 describe('dateUtils', () => {

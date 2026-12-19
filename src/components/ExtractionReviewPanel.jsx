@@ -4,6 +4,8 @@ import { StatusDot } from './StatusBadge'
 export function ExtractionReviewPanel({
   draftItems,
   skippedCount,
+  extractionMethod = 'rule_based',
+  suggestion,
   teamMembers,
   isConfirmed,
   onUpdateItem,
@@ -20,7 +22,6 @@ export function ExtractionReviewPanel({
 
   return (
     <div className="rounded-md border border-slate-300 bg-white">
-      {/* Header Bar */}
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 bg-slate-50/70 px-4 py-2.5">
         <div>
           <div className="flex flex-wrap items-center gap-2">
@@ -28,6 +29,9 @@ export function ExtractionReviewPanel({
               Extraction Review ({draftItems.length}{' '}
               {draftItems.length === 1 ? 'item' : 'items'})
             </h3>
+            <span className="rounded border border-slate-200 bg-white px-1.5 py-0.5 text-[11px] font-medium text-slate-600">
+              Method: {extractionMethod === 'llm' ? 'AI Fallback (llm)' : 'Rule-based'}
+            </span>
             {isConfirmed ? (
               <span className="inline-flex items-center gap-1 rounded border border-emerald-200 bg-emerald-50 px-1.5 py-0.5 text-[11px] font-medium text-emerald-700">
                 <Check className="h-3 w-3" />
@@ -85,13 +89,19 @@ export function ExtractionReviewPanel({
         </div>
       </div>
 
+      {suggestion && !isConfirmed && (
+        <div className="border-b border-amber-200/80 bg-amber-50/60 px-4 py-2 text-xs text-amber-900">
+          {suggestion}
+        </div>
+      )}
+
       {draftItems.length === 0 ? (
         <div className="px-4 py-8 text-center">
           <p className="text-[13px] font-medium text-slate-800">
             No actionable tasks detected in these notes
           </p>
           <p className="mt-1 text-xs text-slate-500">
-            Use lines like &ldquo;Ansh will complete the dashboard by December 22&rdquo; or add a row manually.
+            Use the structured template, try &ldquo;Analyze with AI&rdquo; for unstructured notes, or add a row manually.
           </p>
           {!isConfirmed && (
             <button
