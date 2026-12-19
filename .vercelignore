@@ -1,0 +1,6 @@
+backend
+docs
+.env
+.env.*
+node_modules
+render.yaml
