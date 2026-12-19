@@ -96,15 +96,15 @@ export function ActionItemsPage() {
   }
 
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
+    <div className="space-y-5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-lg font-semibold tracking-tight text-slate-900">
+          <h1 className="text-xl font-semibold tracking-tight text-slate-900">
             {isAdmin ? 'Action Items' : 'My Action Items'}
           </h1>
-          <p className="text-xs text-slate-500">
+          <p className="mt-0.5 text-xs text-slate-500">
             {isAdmin
-              ? 'Manage ownership, deadlines, and progress across all meeting and manual tasks.'
+              ? 'Search, filter, and manage tasks across all meetings.'
               : 'Track your assigned deadlines and update task progress.'}
           </p>
         </div>
@@ -116,7 +116,7 @@ export function ActionItemsPage() {
               setEditingTask(null)
               setModalOpen(true)
             }}
-            className="inline-flex items-center gap-1.5 rounded bg-[#1E3A5F] px-3 py-1.5 text-xs font-medium text-white hover:bg-[#162C49]"
+            className="inline-flex items-center gap-1.5 rounded-lg bg-[#1E3A5F] px-3.5 py-2 text-xs font-medium text-white transition-colors hover:bg-[#162C49]"
           >
             <Plus className="h-3.5 w-3.5" />
             New Action Item
@@ -124,16 +124,16 @@ export function ActionItemsPage() {
         )}
       </div>
 
-      {/* Compact Filters Bar */}
-      <div className="flex flex-wrap items-center gap-2 rounded-md border border-slate-200 bg-white p-2.5">
+      {/* Filters Toolbar */}
+      <div className="flex flex-wrap items-center gap-2 rounded-xl border border-slate-200/80 bg-white p-3">
         <div className="relative min-w-[200px] flex-1">
-          <Search className="pointer-events-none absolute top-1/2 left-2.5 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+          <Search className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
           <input
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Search tasks, owners, roles, or meetings..."
-            className="w-full rounded border border-slate-200 py-1.5 pr-2.5 pl-8 text-xs text-slate-900 placeholder:text-slate-400 focus:border-[#1E3A5F] focus:outline-none"
+            className="w-full rounded-lg border border-slate-200 bg-slate-50/50 py-1.5 pr-3 pl-8 text-xs text-slate-900 placeholder:text-slate-400 focus:border-[#1E3A5F] focus:bg-white focus:outline-none"
           />
         </div>
 
@@ -141,7 +141,7 @@ export function ActionItemsPage() {
           value={statusFilter}
           onChange={(e) => setStatusFilter(e.target.value)}
           aria-label="Filter by status"
-          className="rounded border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-700 focus:border-[#1E3A5F] focus:outline-none"
+          className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-700 focus:border-[#1E3A5F] focus:outline-none"
         >
           <option value="All">All Statuses</option>
           {VALID_STATUSES.map((s) => (
@@ -156,7 +156,7 @@ export function ActionItemsPage() {
             value={ownerFilter}
             onChange={(e) => setOwnerFilter(e.target.value)}
             aria-label="Filter by owner"
-            className="rounded border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-700 focus:border-[#1E3A5F] focus:outline-none"
+            className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-700 focus:border-[#1E3A5F] focus:outline-none"
           >
             <option value="All">All Owners</option>
             <option value="Unassigned">Unassigned</option>
@@ -171,7 +171,7 @@ export function ActionItemsPage() {
         <button
           type="button"
           onClick={() => setOverdueOnly((v) => !v)}
-          className={`inline-flex items-center gap-1.5 rounded border px-2.5 py-1.5 text-xs font-medium transition-colors ${
+          className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-medium transition-colors ${
             overdueOnly
               ? 'border-rose-300 bg-rose-50 text-rose-700'
               : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
@@ -185,7 +185,7 @@ export function ActionItemsPage() {
           <button
             type="button"
             onClick={clearFilters}
-            className="inline-flex items-center gap-1 rounded px-2 py-1.5 text-xs text-slate-500 hover:bg-slate-100 hover:text-slate-700"
+            className="inline-flex items-center gap-1 rounded-lg px-2 py-1.5 text-xs text-slate-500 hover:bg-slate-100 hover:text-slate-700"
           >
             <X className="h-3.5 w-3.5" />
             Clear

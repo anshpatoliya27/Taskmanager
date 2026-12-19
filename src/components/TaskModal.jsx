@@ -63,7 +63,7 @@ export function TaskModal({
       aria-modal="true"
       aria-labelledby="task-modal-title"
     >
-      <div className="w-full max-w-lg rounded-md border border-slate-200 bg-white p-5 shadow-md">
+      <div className="w-full max-w-lg rounded-xl border border-slate-200 bg-white p-5 shadow-lg">
         <div className="flex items-center justify-between border-b border-slate-100 pb-3">
           <h3 id="task-modal-title" className="text-sm font-semibold text-slate-900">
             {task ? 'Edit Action Item' : 'New Action Item'}
@@ -71,22 +71,22 @@ export function TaskModal({
           <button
             type="button"
             onClick={onClose}
-            className="rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
+            className="rounded-md p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
             aria-label="Close modal"
           >
             <X className="h-4 w-4" />
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="mt-3.5 space-y-3">
+        <form onSubmit={handleSubmit} className="mt-4 space-y-3.5">
           {error && (
-            <div className="rounded border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700">
+            <div className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700">
               {error}
             </div>
           )}
 
           <div>
-            <label className="mb-1 block text-xs font-medium text-slate-700">
+            <label className="mb-1 block text-xs font-medium text-slate-600">
               Task Title <span className="text-rose-600">*</span>
             </label>
             <input
@@ -97,13 +97,13 @@ export function TaskModal({
                 setError('')
               }}
               placeholder="e.g., Complete API integration"
-              className="w-full rounded border border-slate-200 px-3 py-1.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#1E3A5F] focus:outline-none"
+              className="w-full rounded-lg border border-slate-200 bg-slate-50/50 px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#1E3A5F] focus:bg-white focus:outline-none"
               autoFocus
             />
           </div>
 
           <div>
-            <label className="mb-1 block text-xs font-medium text-slate-700">
+            <label className="mb-1 block text-xs font-medium text-slate-600">
               Notes / Context
             </label>
             <textarea
@@ -111,19 +111,19 @@ export function TaskModal({
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               placeholder="Optional context or original meeting line..."
-              className="w-full rounded border border-slate-200 px-3 py-1.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#1E3A5F] focus:outline-none"
+              className="w-full rounded-lg border border-slate-200 bg-slate-50/50 px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#1E3A5F] focus:bg-white focus:outline-none"
             />
           </div>
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
-              <label className="mb-1 block text-xs font-medium text-slate-700">
+              <label className="mb-1 block text-xs font-medium text-slate-600">
                 Assigned Owner
               </label>
               <select
                 value={ownerId}
                 onChange={(e) => setOwnerId(e.target.value)}
-                className="w-full rounded border border-slate-200 bg-white px-2.5 py-1.5 text-sm text-slate-900 focus:border-[#1E3A5F] focus:outline-none"
+                className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-sm text-slate-900 focus:border-[#1E3A5F] focus:outline-none"
               >
                 <option value="">Unassigned</option>
                 {teamMembers.map((m) => (
@@ -135,13 +135,13 @@ export function TaskModal({
             </div>
 
             <div>
-              <label className="mb-1 block text-xs font-medium text-slate-700">
+              <label className="mb-1 block text-xs font-medium text-slate-600">
                 Status
               </label>
               <select
                 value={status}
                 onChange={(e) => setStatus(e.target.value)}
-                className="w-full rounded border border-slate-200 bg-white px-2.5 py-1.5 text-sm text-slate-900 focus:border-[#1E3A5F] focus:outline-none"
+                className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-sm text-slate-900 focus:border-[#1E3A5F] focus:outline-none"
               >
                 {VALID_STATUSES.map((s) => (
                   <option key={s} value={s}>
@@ -154,7 +154,7 @@ export function TaskModal({
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
-              <label className="mb-1 block text-xs font-medium text-slate-700">
+              <label className="mb-1 block text-xs font-medium text-slate-600">
                 Deadline
               </label>
               <div className="flex items-center gap-1.5">
@@ -162,13 +162,13 @@ export function TaskModal({
                   type="date"
                   value={deadline}
                   onChange={(e) => setDeadline(e.target.value)}
-                  className="w-full rounded border border-slate-200 px-2.5 py-1.5 text-sm text-slate-900 focus:border-[#1E3A5F] focus:outline-none"
+                  className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-sm text-slate-900 focus:border-[#1E3A5F] focus:outline-none"
                 />
                 {deadline && (
                   <button
                     type="button"
                     onClick={() => setDeadline('')}
-                    className="rounded border border-slate-200 px-2 py-1.5 text-xs text-slate-600 hover:bg-slate-50"
+                    className="rounded-lg border border-slate-200 px-2.5 py-2 text-xs text-slate-600 hover:bg-slate-50"
                   >
                     Clear
                   </button>
@@ -177,13 +177,13 @@ export function TaskModal({
             </div>
 
             <div>
-              <label className="mb-1 block text-xs font-medium text-slate-700">
+              <label className="mb-1 block text-xs font-medium text-slate-600">
                 Source Meeting
               </label>
               <select
                 value={meetingId}
                 onChange={(e) => setMeetingId(e.target.value)}
-                className="w-full rounded border border-slate-200 bg-white px-2.5 py-1.5 text-sm text-slate-900 focus:border-[#1E3A5F] focus:outline-none"
+                className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-sm text-slate-900 focus:border-[#1E3A5F] focus:outline-none"
               >
                 <option value="">Manual Task</option>
                 {meetings.map((m) => (
@@ -199,13 +199,13 @@ export function TaskModal({
             <button
               type="button"
               onClick={onClose}
-              className="rounded border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
+              className="rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50"
             >
               Cancel
             </button>
             <button
               type="submit"
-              className="rounded bg-[#1E3A5F] px-3.5 py-1.5 text-xs font-medium text-white hover:bg-[#162C49]"
+              className="rounded-lg bg-[#1E3A5F] px-4 py-2 text-xs font-medium text-white hover:bg-[#162C49]"
             >
               {task ? 'Save Changes' : 'Create Task'}
             </button>

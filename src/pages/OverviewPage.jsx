@@ -81,10 +81,10 @@ export function OverviewPage({ onNavigate, onSelectMeeting }) {
         await navigator.clipboard.writeText(STRUCTURED_NOTES_TEMPLATE)
       }
       draft.setNotes(STRUCTURED_NOTES_TEMPLATE)
-      notify('Structured meeting notes template applied & copied', 'info')
+      notify('Structured template inserted & copied', 'info')
     } catch {
       draft.setNotes(STRUCTURED_NOTES_TEMPLATE)
-      notify('Structured meeting notes template inserted', 'info')
+      notify('Structured template inserted', 'info')
     }
   }
 
@@ -101,17 +101,17 @@ export function OverviewPage({ onNavigate, onSelectMeeting }) {
   }
 
   return (
-    <div className="space-y-4">
-      {/* Compact Page Header */}
-      <div className="flex flex-wrap items-center justify-between gap-2">
+    <div className="space-y-6">
+      {/* Page Header */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-lg font-semibold tracking-tight text-slate-900">
+          <h1 className="text-xl font-semibold tracking-tight text-slate-900">
             Overview
           </h1>
-          <p className="text-xs text-slate-500">
+          <p className="mt-0.5 text-xs text-slate-500">
             {isAdmin
-              ? 'Capture meeting notes, confirm extracted tasks, and track team follow-through.'
-              : 'View your assigned tasks, deadlines, and update progress.'}
+              ? 'Turn meeting notes into clear, assigned action items.'
+              : 'Track your assigned tasks, deadlines, and progress.'}
           </p>
         </div>
 
@@ -120,16 +120,16 @@ export function OverviewPage({ onNavigate, onSelectMeeting }) {
             <button
               type="button"
               onClick={loadDemoWorkspace}
-              className="inline-flex items-center gap-1.5 rounded border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-800 hover:bg-slate-50"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-50"
             >
               <Sparkles className="h-3.5 w-3.5 text-[#1E3A5F]" />
-              Load Sample Team &amp; Meeting
+              Load Sample Data
             </button>
           )}
           <button
             type="button"
             onClick={() => onNavigate('team')}
-            className="inline-flex items-center gap-1.5 rounded border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200/90 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-50"
           >
             <Users className="h-3.5 w-3.5 text-slate-400" />
             Team ({teamMembers.length})
@@ -137,19 +137,19 @@ export function OverviewPage({ onNavigate, onSelectMeeting }) {
         </div>
       </div>
 
-      {/* Compact Metrics Strip */}
-      <div className="grid grid-cols-2 divide-y divide-slate-200 rounded-md border border-slate-200 bg-white sm:grid-cols-4 sm:divide-x sm:divide-y-0">
-        <div className="px-4 py-2.5">
+      {/* Metrics Summary Strip */}
+      <div className="grid grid-cols-2 divide-y divide-slate-100 rounded-xl border border-slate-200/80 bg-white sm:grid-cols-4 sm:divide-x sm:divide-y-0">
+        <div className="px-5 py-3.5">
           <div className="flex items-center justify-between text-xs text-slate-500">
             <span>Total Tasks</span>
             <ListTodo className="h-3.5 w-3.5 text-slate-400" />
           </div>
-          <div className="mt-1 flex items-baseline gap-2">
-            <span className="tabular-nums text-xl font-semibold text-slate-900">
+          <div className="mt-1.5 flex items-baseline gap-2">
+            <span className="tabular-nums text-2xl font-semibold tracking-tight text-slate-900">
               {stats.total}
             </span>
             {stats.overdue > 0 && (
-              <span className="inline-flex items-center gap-1 rounded border border-rose-200 bg-rose-50 px-1.5 py-0.5 text-[11px] font-medium text-rose-700">
+              <span className="inline-flex items-center gap-1 rounded-md border border-rose-200 bg-rose-50 px-1.5 py-0.5 text-[11px] font-medium text-rose-700">
                 <AlertCircle className="h-3 w-3" />
                 {stats.overdue} overdue
               </span>
@@ -157,95 +157,95 @@ export function OverviewPage({ onNavigate, onSelectMeeting }) {
           </div>
         </div>
 
-        <div className="px-4 py-2.5">
+        <div className="px-5 py-3.5">
           <div className="flex items-center justify-between text-xs text-slate-500">
             <span>To Do</span>
             <StatusDot status="To Do" />
           </div>
-          <p className="tabular-nums mt-1 text-xl font-semibold text-slate-900">
+          <p className="tabular-nums mt-1.5 text-2xl font-semibold tracking-tight text-slate-900">
             {stats.todo}
           </p>
         </div>
 
-        <div className="px-4 py-2.5">
+        <div className="px-5 py-3.5">
           <div className="flex items-center justify-between text-xs text-slate-500">
             <span>In Progress</span>
             <StatusDot status="In Progress" />
           </div>
-          <p className="tabular-nums mt-1 text-xl font-semibold text-slate-900">
+          <p className="tabular-nums mt-1.5 text-2xl font-semibold tracking-tight text-slate-900">
             {stats.inProgress}
           </p>
         </div>
 
-        <div className="px-4 py-2.5">
+        <div className="px-5 py-3.5">
           <div className="flex items-center justify-between text-xs text-slate-500">
             <span>Completed</span>
             <StatusDot status="Completed" />
           </div>
-          <p className="tabular-nums mt-1 text-xl font-semibold text-slate-900">
+          <p className="tabular-nums mt-1.5 text-2xl font-semibold tracking-tight text-slate-900">
             {stats.completed}
           </p>
         </div>
       </div>
 
       {/* Primary Workspace: Meeting Notes Input + Recent Meetings */}
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
         {isAdmin ? (
-          <div className="rounded-md border border-slate-200 bg-white p-4 lg:col-span-2">
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-2.5">
+          <div className="rounded-xl border border-slate-200/80 bg-white p-5 lg:col-span-2">
+            <div className="flex flex-wrap items-center justify-between gap-2 pb-3">
               <div>
-                <h2 className="text-[13px] font-semibold text-slate-900">
-                  Extract Tasks from Meeting Notes
+                <h2 className="text-sm font-semibold text-slate-900">
+                  Meeting Notes Extractor
                 </h2>
                 <p className="text-xs text-slate-500">
-                  Deterministic structured extraction runs by default; optional AI fallback is available for unstructured notes.
+                  Paste structured notes to extract tasks, owners, and deadlines.
                 </p>
               </div>
-              <div className="flex flex-wrap items-center gap-1.5">
+              <div className="flex items-center gap-1">
                 <button
                   type="button"
                   onClick={handleCopyTemplate}
-                  className="inline-flex items-center gap-1 rounded border border-slate-200 bg-white px-2 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                  className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-800"
                   title="Insert & copy structured template"
                 >
-                  <Copy className="h-3 w-3 text-slate-400" />
+                  <Copy className="h-3 w-3" />
                   Template
                 </button>
                 <button
                   type="button"
                   onClick={handleDownloadTemplate}
-                  className="inline-flex items-center gap-1 rounded border border-slate-200 bg-white px-2 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                  className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-800"
                   title="Download structured template (.txt)"
                 >
-                  <Download className="h-3 w-3 text-slate-400" />
+                  <Download className="h-3 w-3" />
                   .txt
                 </button>
                 <button
                   type="button"
                   onClick={draft.loadSampleMeeting}
-                  className="rounded border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                  className="rounded-md px-2 py-1 text-xs font-medium text-[#1E3A5F] transition-colors hover:bg-[#EFF3F8]"
                 >
-                  Load Sample Meeting
+                  Sample Notes
                 </button>
               </div>
             </div>
 
-            <div className="mt-3 space-y-2.5">
+            <div className="space-y-3">
               {draft.validationError && (
-                <div className="rounded border border-rose-200 bg-rose-50 px-3 py-1.5 text-xs text-rose-700">
+                <div className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700">
                   {draft.validationError}
                 </div>
               )}
 
               {draft.aiError && (
-                <div className="rounded border border-amber-200 bg-amber-50 px-3 py-1.5 text-xs text-amber-900">
+                <div className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">
                   {draft.aiError}
                 </div>
               )}
 
-              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                 <div className="sm:col-span-2">
-                  <label className="mb-1 block text-xs font-medium text-slate-700">
+                  <label className="mb-1 block text-xs font-medium text-slate-600">
                     Meeting Title
                   </label>
                   <input
@@ -253,54 +253,52 @@ export function OverviewPage({ onNavigate, onSelectMeeting }) {
                     value={draft.title}
                     onChange={(e) => draft.setTitle(e.target.value)}
                     placeholder="e.g., Weekly Product Sync"
-                    className="w-full rounded border border-slate-200 px-2.5 py-1.5 text-[13px] text-slate-900 placeholder:text-slate-400 focus:border-[#1E3A5F] focus:outline-none"
+                    className="w-full rounded-lg border border-slate-200 bg-slate-50/50 px-3 py-1.5 text-[13px] text-slate-900 placeholder:text-slate-400 focus:border-[#1E3A5F] focus:bg-white focus:outline-none"
                   />
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs font-medium text-slate-700">
+                  <label className="mb-1 block text-xs font-medium text-slate-600">
                     Meeting Date
                   </label>
                   <input
                     type="date"
                     value={draft.meetingDate}
                     onChange={(e) => draft.setMeetingDate(e.target.value)}
-                    className="tabular-nums w-full rounded border border-slate-200 px-2.5 py-1.5 text-[13px] text-slate-900 focus:border-[#1E3A5F] focus:outline-none"
+                    className="tabular-nums w-full rounded-lg border border-slate-200 bg-slate-50/50 px-3 py-1.5 text-[13px] text-slate-900 focus:border-[#1E3A5F] focus:bg-white focus:outline-none"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="mb-1 block text-xs font-medium text-slate-700">
-                  Meeting Notes
-                </label>
                 <textarea
                   rows={4}
                   value={draft.notes}
                   onChange={(e) => draft.setNotes(e.target.value)}
-                  placeholder={`Supported structured formats:\nTask: Complete dashboard\nOwner: Ansh\nDeadline: 2026-12-22\n\nOr: Ansh | Complete dashboard | 2026-12-22\nOr: - Backend Developer will integrate the API by December 24.`}
-                  className="w-full rounded border border-slate-200 px-2.5 py-2 text-[13px] text-slate-900 placeholder:text-slate-400 focus:border-[#1E3A5F] focus:outline-none"
+                  aria-label="Meeting Notes"
+                  placeholder={`Task: Complete dashboard\nOwner: Ansh\nDeadline: 2026-12-22\n\nOr: Ansh | Complete dashboard | 2026-12-22\nOr: - Backend Developer will integrate the API by December 24.`}
+                  className="w-full rounded-lg border border-slate-200 bg-slate-50/50 px-3 py-2.5 text-[13px] text-slate-900 placeholder:text-slate-400 focus:border-[#1E3A5F] focus:bg-white focus:outline-none"
                 />
               </div>
 
               <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
-                <span className="text-[11px] text-slate-500">
-                  Relative dates resolve from the meeting date above.
+                <span className="text-[11px] text-slate-400">
+                  Rule-based extraction works offline without an AI key.
                 </span>
                 <div className="flex flex-wrap items-center gap-2">
                   <button
                     type="button"
                     disabled={draft.analyzingAi || draft.extracting}
                     onClick={draft.runAiExtraction}
-                    className="inline-flex items-center gap-1.5 rounded border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-60"
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-600 transition-colors hover:bg-slate-50 hover:text-slate-900 disabled:opacity-60"
                   >
-                    <Wand2 className="h-3.5 w-3.5 text-slate-500" />
+                    <Wand2 className="h-3.5 w-3.5 text-slate-400" />
                     {draft.analyzingAi ? 'Analyzing...' : 'Analyze with AI'}
                   </button>
                   <button
                     type="button"
                     disabled={draft.extracting || draft.analyzingAi}
                     onClick={draft.runExtraction}
-                    className="inline-flex items-center gap-1.5 rounded bg-[#1E3A5F] px-3.5 py-1.5 text-xs font-medium text-white hover:bg-[#162C49] disabled:opacity-60"
+                    className="inline-flex items-center gap-1.5 rounded-lg bg-[#1E3A5F] px-3.5 py-1.5 text-xs font-medium text-white transition-colors hover:bg-[#162C49] disabled:opacity-60"
                   >
                     <Sparkles className="h-3.5 w-3.5" />
                     {draft.extracting ? 'Extracting...' : 'Extract Action Items'}
@@ -310,44 +308,44 @@ export function OverviewPage({ onNavigate, onSelectMeeting }) {
             </div>
           </div>
         ) : (
-          <div className="rounded-md border border-slate-200 bg-white p-4 lg:col-span-2">
-            <h2 className="text-[13px] font-semibold text-slate-900">
-              Member Workspace View
+          <div className="rounded-xl border border-slate-200/80 bg-white p-5 lg:col-span-2">
+            <h2 className="text-sm font-semibold text-slate-900">
+              Member Workspace
             </h2>
-            <p className="mt-1 text-xs text-slate-500">
-              You are signed in as a team member. You can review your assigned tasks, inspect deadlines, and update task progress below. Only workspace administrators can create meetings or extract new tasks.
+            <p className="mt-1.5 text-xs leading-relaxed text-slate-500">
+              You are signed in as a team member. Review your assigned tasks, check deadlines, and update task progress below. Workspace administrators manage meetings and team extraction.
             </p>
           </div>
         )}
 
         {/* Recent Meetings Panel */}
-        <div className="flex flex-col rounded-md border border-slate-200 bg-white p-4">
-          <div className="flex items-center justify-between border-b border-slate-100 pb-2.5">
-            <h2 className="text-[13px] font-semibold text-slate-900">
+        <div className="flex flex-col rounded-xl border border-slate-200/80 bg-white p-5">
+          <div className="flex items-center justify-between pb-3">
+            <h2 className="text-sm font-semibold text-slate-900">
               Recent Meetings
             </h2>
             <button
               type="button"
               onClick={() => onNavigate('meetings')}
-              className="inline-flex items-center gap-1 text-xs font-medium text-[#1E3A5F] hover:text-[#162C49]"
+              className="inline-flex items-center gap-1 text-xs font-medium text-[#1E3A5F] hover:underline"
             >
-              View all
+              All
               <ArrowRight className="h-3 w-3" />
             </button>
           </div>
 
           {recentMeetings.length === 0 ? (
-            <div className="flex flex-1 flex-col items-center justify-center py-6 text-center">
+            <div className="flex flex-1 flex-col items-center justify-center py-8 text-center">
               <FileText className="h-5 w-5 text-slate-300" />
-              <p className="mt-2 text-xs font-medium text-slate-700">
+              <p className="mt-2 text-xs font-medium text-slate-600">
                 No meetings saved yet
               </p>
-              <p className="mt-0.5 text-[11px] text-slate-500">
-                Extract and confirm notes to archive meetings here.
+              <p className="mt-0.5 text-[11px] text-slate-400">
+                Processed meetings appear here.
               </p>
             </div>
           ) : (
-            <ul className="mt-2 divide-y divide-slate-100">
+            <ul className="space-y-1.5">
               {recentMeetings.map((mtg) => {
                 const linkedTasks = tasks.filter((t) => t.meetingId === mtg.id)
                 const doneCount = linkedTasks.filter(
@@ -355,25 +353,25 @@ export function OverviewPage({ onNavigate, onSelectMeeting }) {
                 ).length
 
                 return (
-                  <li key={mtg.id} className="py-2 first:pt-0 last:pb-0">
+                  <li key={mtg.id}>
                     <button
                       type="button"
                       onClick={() => {
                         onSelectMeeting?.(mtg.id)
                         onNavigate('meetings')
                       }}
-                      className="group w-full text-left"
+                      className="group w-full rounded-lg px-2.5 py-2 text-left transition-colors hover:bg-slate-50"
                     >
                       <p className="truncate text-[13px] font-medium text-slate-800 group-hover:text-[#1E3A5F]">
                         {mtg.title}
                       </p>
-                      <div className="mt-0.5 flex items-center justify-between text-[11px] text-slate-500">
+                      <div className="mt-0.5 flex items-center justify-between text-[11px] text-slate-400">
                         <span className="tabular-nums inline-flex items-center gap-1">
-                          <Calendar className="h-3 w-3 text-slate-400" />
+                          <Calendar className="h-3 w-3" />
                           {formatDisplayDate(mtg.meetingDate)}
                         </span>
-                        <span className="tabular-nums">
-                          {doneCount}/{linkedTasks.length} completed
+                        <span className="tabular-nums text-slate-500">
+                          {doneCount}/{linkedTasks.length} done
                         </span>
                       </div>
                     </button>
@@ -402,14 +400,14 @@ export function OverviewPage({ onNavigate, onSelectMeeting }) {
         />
       )}
 
-      {/* Action Items Table Section */}
-      <div className="space-y-2.5">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex flex-wrap items-center gap-2.5">
-            <h2 className="text-[13px] font-semibold text-slate-900">
+      {/* Action Items Section */}
+      <div className="space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-3">
+            <h2 className="text-sm font-semibold text-slate-900">
               {isAdmin ? 'Action Items' : 'My Assigned Action Items'}
             </h2>
-            <div className="flex flex-wrap items-center gap-1">
+            <div className="inline-flex flex-wrap items-center rounded-lg bg-slate-100 p-0.5">
               {STATUS_FILTERS.map((filter) => {
                 const active = statusFilter === filter
                 return (
@@ -417,10 +415,10 @@ export function OverviewPage({ onNavigate, onSelectMeeting }) {
                     key={filter}
                     type="button"
                     onClick={() => setStatusFilter(filter)}
-                    className={`rounded px-2 py-1 text-xs font-medium transition-colors ${
+                    className={`rounded-md px-2.5 py-1 text-xs font-medium transition-colors ${
                       active
-                        ? 'bg-[#1E3A5F] text-white'
-                        : 'border border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
+                        ? 'bg-white text-slate-900 shadow-2xs'
+                        : 'text-slate-600 hover:text-slate-900'
                     }`}
                   >
                     {filter}
@@ -436,9 +434,9 @@ export function OverviewPage({ onNavigate, onSelectMeeting }) {
           <button
             type="button"
             onClick={() => onNavigate('tasks')}
-            className="inline-flex items-center gap-1 text-xs font-medium text-[#1E3A5F] hover:text-[#162C49]"
+            className="inline-flex items-center gap-1 text-xs font-medium text-[#1E3A5F] hover:underline"
           >
-            Open full table
+            Full table
             <ArrowRight className="h-3 w-3" />
           </button>
         </div>

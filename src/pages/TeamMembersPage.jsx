@@ -1,7 +1,11 @@
 import { useMemo, useState } from 'react'
 import { Mail, Pencil, Plus, Tag, Trash2, UserPlus, X } from 'lucide-react'
 import { ConfirmDialog } from '../components/ConfirmDialog'
-import { OverdueBadge, StatusSelect } from '../components/StatusBadge'
+import {
+  AvatarInitials,
+  OverdueBadge,
+  StatusSelect,
+} from '../components/StatusBadge'
 import { useApp } from '../context/AppContext'
 import { formatDisplayDate, isTaskOverdue } from '../utils/dateUtils'
 
@@ -82,7 +86,10 @@ export function TeamMembersPage() {
       setMemberError('Please enter a valid email address or leave it blank.')
       return
     }
-    if ((loginUsername.trim() && loginPassword.length < 6) || (loginPassword && !loginUsername.trim())) {
+    if (
+      (loginUsername.trim() && loginPassword.length < 6) ||
+      (loginPassword && !loginUsername.trim())
+    ) {
       setMemberError('Provide both username and password (min 6 chars) or leave both blank.')
       return
     }
@@ -123,22 +130,21 @@ export function TeamMembersPage() {
   }
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-6">
       <div>
-        <h1 className="text-lg font-semibold tracking-tight text-slate-900">
+        <h1 className="text-xl font-semibold tracking-tight text-slate-900">
           Team Members &amp; Roles
         </h1>
-        <p className="text-xs text-slate-500">
-          Workspace access permissions (Admin / Member) are kept separate from responsibility roles (Developer, Designer, QA Engineer).
+        <p className="mt-0.5 text-xs text-slate-500">
+          Manage members, responsibility roles, and access levels.
         </p>
       </div>
 
-      {/* Add/Edit Member + Custom Roles (Admin only) */}
       {isAdmin && (
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
-          <div className="rounded-md border border-slate-200 bg-white p-4 lg:col-span-2">
-            <div className="flex items-center justify-between border-b border-slate-100 pb-2.5">
-              <h2 className="text-[13px] font-semibold text-slate-900">
+          <div className="rounded-xl border border-slate-200/80 bg-white p-5 lg:col-span-2">
+            <div className="flex items-center justify-between pb-3">
+              <h2 className="text-sm font-semibold text-slate-900">
                 {editingMemberId ? 'Edit Team Member' : 'Add Team Member'}
               </h2>
               {editingMemberId && (
@@ -152,16 +158,16 @@ export function TeamMembersPage() {
               )}
             </div>
 
-            <form onSubmit={handleMemberSubmit} className="mt-3 space-y-3">
+            <form onSubmit={handleMemberSubmit} className="space-y-3">
               {memberError && (
-                <div className="rounded border border-rose-200 bg-rose-50 px-3 py-1.5 text-xs text-rose-700">
+                <div className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700">
                   {memberError}
                 </div>
               )}
 
               <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-4">
                 <div>
-                  <label className="mb-1 block text-xs font-medium text-slate-700">
+                  <label className="mb-1 block text-xs font-medium text-slate-600">
                     Name <span className="text-rose-600">*</span>
                   </label>
                   <input
@@ -172,13 +178,13 @@ export function TeamMembersPage() {
                       setMemberError('')
                     }}
                     placeholder="e.g., Ansh"
-                    className="w-full rounded border border-slate-200 px-2.5 py-1.5 text-[13px] text-slate-900 placeholder:text-slate-400 focus:border-[#1E3A5F] focus:outline-none"
+                    className="w-full rounded-lg border border-slate-200 bg-slate-50/50 px-3 py-1.5 text-[13px] text-slate-900 placeholder:text-slate-400 focus:border-[#1E3A5F] focus:bg-white focus:outline-none"
                   />
                 </div>
 
                 <div>
-                  <label className="mb-1 block text-xs font-medium text-slate-700">
-                    Email (optional)
+                  <label className="mb-1 block text-xs font-medium text-slate-600">
+                    Email
                   </label>
                   <input
                     type="email"
@@ -188,21 +194,21 @@ export function TeamMembersPage() {
                       setMemberError('')
                     }}
                     placeholder="ansh@company.com"
-                    className="w-full rounded border border-slate-200 px-2.5 py-1.5 text-[13px] text-slate-900 placeholder:text-slate-400 focus:border-[#1E3A5F] focus:outline-none"
+                    className="w-full rounded-lg border border-slate-200 bg-slate-50/50 px-3 py-1.5 text-[13px] text-slate-900 placeholder:text-slate-400 focus:border-[#1E3A5F] focus:bg-white focus:outline-none"
                   />
                 </div>
 
                 <div>
-                  <label className="mb-1 block text-xs font-medium text-slate-700">
-                    Responsibility Role
+                  <label className="mb-1 block text-xs font-medium text-slate-600">
+                    Role
                   </label>
                   <input
                     type="text"
                     list="meetflow-roles-list"
                     value={roleInput}
                     onChange={(e) => setRoleInput(e.target.value)}
-                    placeholder="Select or type role"
-                    className="w-full rounded border border-slate-200 px-2.5 py-1.5 text-[13px] text-slate-900 placeholder:text-slate-400 focus:border-[#1E3A5F] focus:outline-none"
+                    placeholder="Select or type"
+                    className="w-full rounded-lg border border-slate-200 bg-slate-50/50 px-3 py-1.5 text-[13px] text-slate-900 placeholder:text-slate-400 focus:border-[#1E3A5F] focus:bg-white focus:outline-none"
                   />
                   <datalist id="meetflow-roles-list">
                     {roles.map((r) => (
@@ -212,13 +218,13 @@ export function TeamMembersPage() {
                 </div>
 
                 <div>
-                  <label className="mb-1 block text-xs font-medium text-slate-700">
-                    Access Level
+                  <label className="mb-1 block text-xs font-medium text-slate-600">
+                    Access
                   </label>
                   <select
                     value={accessRole}
                     onChange={(e) => setAccessRole(e.target.value)}
-                    className="w-full rounded border border-slate-200 bg-white px-2.5 py-1.5 text-[13px] text-slate-900 focus:border-[#1E3A5F] focus:outline-none"
+                    className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[13px] text-slate-900 focus:border-[#1E3A5F] focus:outline-none"
                   >
                     <option value="MEMBER">Member</option>
                     <option value="ADMIN">Admin</option>
@@ -227,7 +233,7 @@ export function TeamMembersPage() {
               </div>
 
               {mode === 'api' && !editingMemberId && (
-                <div className="grid grid-cols-1 gap-2.5 rounded border border-slate-100 bg-slate-50/70 p-2.5 sm:grid-cols-2">
+                <div className="grid grid-cols-1 gap-2.5 rounded-lg bg-slate-50/80 p-3 sm:grid-cols-2">
                   <div>
                     <label className="mb-1 block text-[11px] font-medium text-slate-600">
                       Login Username (optional)
@@ -237,7 +243,7 @@ export function TeamMembersPage() {
                       value={loginUsername}
                       onChange={(e) => setLoginUsername(e.target.value)}
                       placeholder="Leave blank if no login needed"
-                      className="w-full rounded border border-slate-200 bg-white px-2.5 py-1 text-xs text-slate-900 focus:border-[#1E3A5F] focus:outline-none"
+                      className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-900 focus:border-[#1E3A5F] focus:outline-none"
                     />
                   </div>
                   <div>
@@ -248,8 +254,8 @@ export function TeamMembersPage() {
                       type="password"
                       value={loginPassword}
                       onChange={(e) => setLoginPassword(e.target.value)}
-                      placeholder="Optional login password"
-                      className="w-full rounded border border-slate-200 bg-white px-2.5 py-1 text-xs text-slate-900 focus:border-[#1E3A5F] focus:outline-none"
+                      placeholder="Optional password"
+                      className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-900 focus:border-[#1E3A5F] focus:outline-none"
                     />
                   </div>
                 </div>
@@ -257,11 +263,11 @@ export function TeamMembersPage() {
 
               <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
                 <span className="text-[11px] text-slate-400">
-                  Any new responsibility role typed above is saved automatically.
+                  Typing a new role creates it automatically.
                 </span>
                 <button
                   type="submit"
-                  className="inline-flex items-center gap-1.5 rounded bg-[#1E3A5F] px-3 py-1.5 text-xs font-medium text-white hover:bg-[#162C49]"
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-[#1E3A5F] px-3.5 py-1.5 text-xs font-medium text-white transition-colors hover:bg-[#162C49]"
                 >
                   <UserPlus className="h-3.5 w-3.5" />
                   {editingMemberId ? 'Save Changes' : 'Add Member'}
@@ -270,18 +276,17 @@ export function TeamMembersPage() {
             </form>
           </div>
 
-          {/* Custom Roles Panel */}
-          <div className="rounded-md border border-slate-200 bg-white p-4">
-            <div className="border-b border-slate-100 pb-2.5">
-              <h2 className="text-[13px] font-semibold text-slate-900">
+          <div className="rounded-xl border border-slate-200/80 bg-white p-5">
+            <div className="pb-3">
+              <h2 className="text-sm font-semibold text-slate-900">
                 Custom Roles ({roles.length})
               </h2>
               <p className="text-xs text-slate-500">
-                Matched during meeting extraction.
+                Matched during extraction.
               </p>
             </div>
 
-            <form onSubmit={handleCreateRole} className="mt-2.5 flex gap-1.5">
+            <form onSubmit={handleCreateRole} className="flex gap-1.5">
               <input
                 type="text"
                 value={newRoleName}
@@ -290,11 +295,11 @@ export function TeamMembersPage() {
                   setRoleError('')
                 }}
                 placeholder="New role name..."
-                className="w-full rounded border border-slate-200 px-2.5 py-1.5 text-xs text-slate-900 placeholder:text-slate-400 focus:border-[#1E3A5F] focus:outline-none"
+                className="w-full rounded-lg border border-slate-200 bg-slate-50/50 px-3 py-1.5 text-xs text-slate-900 placeholder:text-slate-400 focus:border-[#1E3A5F] focus:bg-white focus:outline-none"
               />
               <button
                 type="submit"
-                className="inline-flex shrink-0 items-center gap-1 rounded border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
               >
                 <Plus className="h-3.5 w-3.5" />
                 Add
@@ -305,7 +310,7 @@ export function TeamMembersPage() {
               <p className="mt-1.5 text-xs text-rose-600">{roleError}</p>
             )}
 
-            <div className="mt-2.5 flex flex-wrap gap-1.5">
+            <div className="mt-3 flex flex-wrap gap-1.5">
               {roles.map((r) => {
                 const memberCount = teamMembers.filter(
                   (m) => m.role.toLowerCase() === r.name.toLowerCase()
@@ -313,7 +318,7 @@ export function TeamMembersPage() {
                 return (
                   <span
                     key={r.id}
-                    className="inline-flex items-center gap-1 rounded border border-slate-200 bg-slate-50 px-2 py-0.5 text-xs text-slate-700"
+                    className="inline-flex items-center gap-1 rounded-md bg-slate-100/80 px-2 py-1 text-xs text-slate-700"
                   >
                     <Tag className="h-3 w-3 text-slate-400" />
                     <span>{r.name}</span>
@@ -336,18 +341,17 @@ export function TeamMembersPage() {
         </div>
       )}
 
-      {/* Team Directory + Member Tasks */}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
-        <div className="min-w-0 overflow-x-auto rounded-md border border-slate-200 bg-white lg:col-span-2">
-          <div className="border-b border-slate-200 px-3.5 py-2.5">
-            <h2 className="text-[13px] font-semibold text-slate-900">
+        <div className="min-w-0 overflow-x-auto rounded-xl border border-slate-200/80 bg-white lg:col-span-2">
+          <div className="border-b border-slate-100 px-5 py-3">
+            <h2 className="text-sm font-semibold text-slate-900">
               Team Directory ({teamMembers.length})
             </h2>
           </div>
 
           {teamMembers.length === 0 ? (
-            <div className="px-6 py-8 text-center">
-              <p className="text-[13px] font-medium text-slate-800">
+            <div className="px-6 py-10 text-center">
+              <p className="text-sm font-medium text-slate-800">
                 No team members added yet
               </p>
               <p className="mt-1 text-xs text-slate-500">
@@ -357,13 +361,13 @@ export function TeamMembersPage() {
           ) : (
             <table className="w-full min-w-[540px] border-collapse text-left">
               <thead>
-                <tr className="border-b border-slate-200 bg-slate-50/70 text-[11px] font-medium uppercase tracking-wider text-slate-500">
-                  <th className="px-3.5 py-2">Name</th>
-                  <th className="px-3 py-2">Responsibility Role</th>
-                  <th className="px-3 py-2">Access</th>
-                  <th className="px-3 py-2">Assigned Tasks</th>
+                <tr className="border-b border-slate-100 text-[11px] font-medium uppercase tracking-wider text-slate-400">
+                  <th className="px-5 py-2.5">Member</th>
+                  <th className="px-3 py-2.5">Responsibility</th>
+                  <th className="px-3 py-2.5">Access</th>
+                  <th className="px-3 py-2.5">Tasks</th>
                   {isAdmin && (
-                    <th className="w-20 px-3 py-2 text-right">Actions</th>
+                    <th className="w-20 px-4 py-2.5 text-right">Actions</th>
                   )}
                 </tr>
               </thead>
@@ -378,31 +382,38 @@ export function TeamMembersPage() {
                   return (
                     <tr
                       key={member.id}
-                      className={`transition-colors ${
+                      className={`group transition-colors ${
                         isSelected ? 'bg-[#EFF3F8]' : 'hover:bg-slate-50/70'
                       }`}
                     >
-                      <td className="px-3.5 py-2">
-                        <p className="font-medium text-slate-900">{member.name}</p>
-                        {member.email && (
-                          <p className="mt-0.5 flex items-center gap-1 text-xs text-slate-500">
-                            <Mail className="h-3 w-3 text-slate-400" />
-                            {member.email}
-                          </p>
-                        )}
+                      <td className="px-5 py-2.5">
+                        <div className="flex items-center gap-2.5">
+                          <AvatarInitials name={member.name} />
+                          <div>
+                            <p className="font-medium text-slate-900">
+                              {member.name}
+                            </p>
+                            {member.email && (
+                              <p className="flex items-center gap-1 text-xs text-slate-400">
+                                <Mail className="h-3 w-3" />
+                                {member.email}
+                              </p>
+                            )}
+                          </div>
+                        </div>
                       </td>
-                      <td className="px-3 py-2">
+                      <td className="px-3 py-2.5">
                         {member.role ? (
-                          <span className="inline-flex rounded border border-slate-200 bg-slate-50 px-1.5 py-0.5 text-[11px] font-medium text-slate-700">
+                          <span className="inline-flex rounded-md bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-700">
                             {member.role}
                           </span>
                         ) : (
                           <span className="text-xs text-slate-400">No role</span>
                         )}
                       </td>
-                      <td className="px-3 py-2">
+                      <td className="px-3 py-2.5">
                         <span
-                          className={`inline-flex rounded px-1.5 py-0.5 text-[11px] font-medium ${
+                          className={`inline-flex rounded-md px-2 py-0.5 text-[11px] font-medium ${
                             member.accessRole === 'ADMIN'
                               ? 'bg-[#EFF3F8] text-[#1E3A5F]'
                               : 'bg-slate-100 text-slate-600'
@@ -411,7 +422,7 @@ export function TeamMembersPage() {
                           {member.accessRole === 'ADMIN' ? 'Admin' : 'Member'}
                         </span>
                       </td>
-                      <td className="px-3 py-2">
+                      <td className="px-3 py-2.5">
                         <button
                           type="button"
                           onClick={() => setSelectedMemberId(member.id)}
@@ -421,12 +432,12 @@ export function TeamMembersPage() {
                         </button>
                       </td>
                       {isAdmin && (
-                        <td className="px-3 py-2 text-right whitespace-nowrap">
-                          <div className="inline-flex items-center gap-0.5">
+                        <td className="px-4 py-2.5 text-right whitespace-nowrap">
+                          <div className="inline-flex items-center gap-0.5 opacity-80 transition-opacity group-hover:opacity-100">
                             <button
                               type="button"
                               onClick={() => startEditMember(member)}
-                              className="rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+                              className="rounded-md p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
                               aria-label={`Edit ${member.name}`}
                               title="Edit member"
                             >
@@ -435,7 +446,7 @@ export function TeamMembersPage() {
                             <button
                               type="button"
                               onClick={() => setMemberToDelete(member)}
-                              className="rounded p-1 text-slate-400 hover:bg-rose-50 hover:text-rose-600"
+                              className="rounded-md p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600"
                               aria-label={`Remove ${member.name}`}
                               title="Remove member"
                             >
@@ -452,10 +463,9 @@ export function TeamMembersPage() {
           )}
         </div>
 
-        {/* Assigned Tasks Side Panel */}
-        <div className="rounded-md border border-slate-200 bg-white p-4">
-          <div className="flex items-center justify-between border-b border-slate-100 pb-2.5">
-            <h2 className="text-[13px] font-semibold text-slate-900">
+        <div className="rounded-xl border border-slate-200/80 bg-white p-5">
+          <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+            <h2 className="text-sm font-semibold text-slate-900">
               {selectedMember
                 ? `Tasks · ${selectedMember.name}`
                 : 'Assigned Tasks'}
@@ -472,26 +482,26 @@ export function TeamMembersPage() {
           </div>
 
           {!selectedMember ? (
-            <div className="py-8 text-center">
-              <p className="text-xs text-slate-500">
+            <div className="py-10 text-center">
+              <p className="text-xs text-slate-400">
                 Select a member&apos;s task count to view assigned tasks.
               </p>
             </div>
           ) : selectedMemberTasks.length === 0 ? (
-            <div className="py-8 text-center">
+            <div className="py-10 text-center">
               <p className="text-xs font-medium text-slate-700">
                 No tasks assigned to {selectedMember.name}
               </p>
-              <p className="mt-1 text-[11px] text-slate-500">
+              <p className="mt-1 text-[11px] text-slate-400">
                 Assign tasks from Action Items or Meeting Notes.
               </p>
             </div>
           ) : (
-            <div className="mt-2.5 divide-y divide-slate-100">
+            <div className="mt-3 divide-y divide-slate-100">
               {selectedMemberTasks.map((task) => {
                 const overdue = isTaskOverdue(task)
                 return (
-                  <div key={task.id} className="py-2 first:pt-0 last:pb-0">
+                  <div key={task.id} className="py-2.5 first:pt-0 last:pb-0">
                     <p className="text-[13px] font-medium text-slate-900">
                       {task.title}
                     </p>

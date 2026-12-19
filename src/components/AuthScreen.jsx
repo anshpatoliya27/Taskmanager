@@ -49,15 +49,18 @@ export function AuthScreen() {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-slate-50 p-4">
-      <div className="w-full max-w-md rounded-md border border-slate-200 bg-white p-6">
-        <div className="flex items-center justify-between border-b border-slate-100 pb-4">
+    <div className="flex min-h-screen items-center justify-center bg-[#F8FAFC] p-4">
+      <div className="w-full max-w-md rounded-xl border border-slate-200/90 bg-white p-6 sm:p-7">
+        {/* Header */}
+        <div className="flex items-center justify-between">
           <div className="flex items-center gap-2.5">
-            <div className="flex h-7 w-7 items-center justify-center rounded bg-[#1E3A5F] text-xs font-semibold text-white">
+            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#1E3A5F] text-xs font-semibold text-white">
               MF
             </div>
             <div>
-              <h1 className="text-sm font-semibold text-slate-900">MeetFlow</h1>
+              <h1 className="text-base font-semibold tracking-tight text-slate-900">
+                MeetFlow
+              </h1>
               <p className="text-[11px] text-slate-500">
                 Meeting Action Tracker ·{' '}
                 {backendInfo?.database === 'postgresql'
@@ -66,16 +69,17 @@ export function AuthScreen() {
               </p>
             </div>
           </div>
-          <div className="flex rounded border border-slate-200 p-0.5 text-xs">
+
+          <div className="inline-flex rounded-lg bg-slate-100 p-0.5 text-xs">
             <button
               type="button"
               onClick={() => {
                 setTab('login')
                 setError('')
               }}
-              className={`rounded px-2.5 py-1 font-medium ${
+              className={`rounded-md px-2.5 py-1 font-medium transition-colors ${
                 tab === 'login'
-                  ? 'bg-[#1E3A5F] text-white'
+                  ? 'bg-white text-slate-900 shadow-2xs'
                   : 'text-slate-600 hover:text-slate-900'
               }`}
             >
@@ -87,9 +91,9 @@ export function AuthScreen() {
                 setTab('register')
                 setError('')
               }}
-              className={`rounded px-2.5 py-1 font-medium ${
+              className={`rounded-md px-2.5 py-1 font-medium transition-colors ${
                 tab === 'register'
-                  ? 'bg-[#1E3A5F] text-white'
+                  ? 'bg-white text-slate-900 shadow-2xs'
                   : 'text-slate-600 hover:text-slate-900'
               }`}
             >
@@ -98,9 +102,9 @@ export function AuthScreen() {
           </div>
         </div>
 
-        <form onSubmit={handleSubmit} className="mt-4 space-y-3">
+        <form onSubmit={handleSubmit} className="mt-5 space-y-3.5">
           {error && (
-            <div className="rounded border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700">
+            <div className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700">
               {error}
             </div>
           )}
@@ -116,7 +120,7 @@ export function AuthScreen() {
                   value={workspaceName}
                   onChange={(e) => setWorkspaceName(e.target.value)}
                   placeholder="e.g., Acme Engineering"
-                  className="w-full rounded border border-slate-200 px-3 py-1.5 text-sm text-slate-900 focus:border-[#1E3A5F] focus:outline-none"
+                  className="w-full rounded-lg border border-slate-200 bg-slate-50/50 px-3 py-2 text-sm text-slate-900 focus:border-[#1E3A5F] focus:bg-white focus:outline-none"
                 />
               </div>
               <div className="grid grid-cols-2 gap-2.5">
@@ -129,7 +133,7 @@ export function AuthScreen() {
                     value={name}
                     onChange={(e) => setName(e.target.value)}
                     placeholder="e.g., Meera"
-                    className="w-full rounded border border-slate-200 px-3 py-1.5 text-sm text-slate-900 focus:border-[#1E3A5F] focus:outline-none"
+                    className="w-full rounded-lg border border-slate-200 bg-slate-50/50 px-3 py-2 text-sm text-slate-900 focus:border-[#1E3A5F] focus:bg-white focus:outline-none"
                   />
                 </div>
                 <div>
@@ -141,7 +145,7 @@ export function AuthScreen() {
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="meera@acme.io"
-                    className="w-full rounded border border-slate-200 px-3 py-1.5 text-sm text-slate-900 focus:border-[#1E3A5F] focus:outline-none"
+                    className="w-full rounded-lg border border-slate-200 bg-slate-50/50 px-3 py-2 text-sm text-slate-900 focus:border-[#1E3A5F] focus:bg-white focus:outline-none"
                   />
                 </div>
               </div>
@@ -158,7 +162,7 @@ export function AuthScreen() {
               onChange={(e) => setUsername(e.target.value)}
               placeholder="Enter username"
               required
-              className="w-full rounded border border-slate-200 px-3 py-1.5 text-sm text-slate-900 focus:border-[#1E3A5F] focus:outline-none"
+              className="w-full rounded-lg border border-slate-200 bg-slate-50/50 px-3 py-2 text-sm text-slate-900 focus:border-[#1E3A5F] focus:bg-white focus:outline-none"
             />
           </div>
 
@@ -172,14 +176,14 @@ export function AuthScreen() {
               onChange={(e) => setPassword(e.target.value)}
               placeholder="Minimum 6 characters"
               required
-              className="w-full rounded border border-slate-200 px-3 py-1.5 text-sm text-slate-900 focus:border-[#1E3A5F] focus:outline-none"
+              className="w-full rounded-lg border border-slate-200 bg-slate-50/50 px-3 py-2 text-sm text-slate-900 focus:border-[#1E3A5F] focus:bg-white focus:outline-none"
             />
           </div>
 
           <button
             type="submit"
             disabled={loading}
-            className="w-full rounded bg-[#1E3A5F] px-4 py-2 text-xs font-medium text-white hover:bg-[#162C49] disabled:opacity-60"
+            className="w-full rounded-lg bg-[#1E3A5F] px-4 py-2.5 text-xs font-medium text-white transition-colors hover:bg-[#162C49] disabled:opacity-60"
           >
             {loading
               ? 'Please wait...'
@@ -190,16 +194,16 @@ export function AuthScreen() {
         </form>
 
         {/* Quick Evaluator Demo Access */}
-        <div className="mt-5 border-t border-slate-100 pt-4">
-          <p className="mb-2 text-[11px] font-medium uppercase tracking-wider text-slate-400">
-            Quick Demo Access
+        <div className="mt-6 border-t border-slate-100 pt-4">
+          <p className="mb-2.5 text-[11px] font-medium uppercase tracking-wider text-slate-400">
+            Instant Demo Access
           </p>
-          <div className="grid grid-cols-2 gap-2">
+          <div className="grid grid-cols-2 gap-2.5">
             <button
               type="button"
               disabled={loading}
               onClick={() => handleDemo('ADMIN')}
-              className="inline-flex items-center justify-center gap-1.5 rounded border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
+              className="flex items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-50"
             >
               <ShieldCheck className="h-3.5 w-3.5 text-[#1E3A5F]" />
               Demo Admin
@@ -208,7 +212,7 @@ export function AuthScreen() {
               type="button"
               disabled={loading}
               onClick={() => handleDemo('MEMBER')}
-              className="inline-flex items-center justify-center gap-1.5 rounded border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
+              className="flex items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-50"
             >
               <UserCheck className="h-3.5 w-3.5 text-slate-500" />
               Demo Member
@@ -218,9 +222,9 @@ export function AuthScreen() {
           <button
             type="button"
             onClick={switchToOfflineMode}
-            className="mt-2.5 w-full rounded px-2 py-1 text-center text-[11px] text-slate-500 hover:bg-slate-100 hover:text-slate-700"
+            className="mt-3 w-full rounded-md py-1 text-center text-[11px] text-slate-400 hover:text-slate-600"
           >
-            Continue in Offline Browser Mode (no backend login)
+            Continue in Offline Browser Mode
           </button>
         </div>
       </div>

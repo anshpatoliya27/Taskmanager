@@ -1,6 +1,6 @@
 import { Pencil, Trash2 } from 'lucide-react'
 import { formatDisplayDate, isTaskOverdue } from '../utils/dateUtils'
-import { OverdueBadge, StatusSelect } from './StatusBadge'
+import { AvatarInitials, OverdueBadge, StatusSelect } from './StatusBadge'
 
 export function ActionItemsTable({
   tasks,
@@ -18,8 +18,8 @@ export function ActionItemsTable({
 
   if (tasks.length === 0) {
     return (
-      <div className="rounded-md border border-dashed border-slate-200 bg-white px-6 py-8 text-center">
-        <p className="text-[13px] font-medium text-slate-800">{emptyTitle}</p>
+      <div className="rounded-xl border border-dashed border-slate-200 bg-white px-6 py-10 text-center">
+        <p className="text-sm font-medium text-slate-800">{emptyTitle}</p>
         <p className="mt-1 text-xs text-slate-500">{emptyDescription}</p>
       </div>
     )
@@ -28,18 +28,18 @@ export function ActionItemsTable({
   const showActions = canEdit && (onEdit || onDelete)
 
   return (
-    <div className="overflow-x-auto rounded-md border border-slate-200 bg-white">
+    <div className="overflow-x-auto rounded-xl border border-slate-200/80 bg-white">
       <table className="w-full min-w-[780px] border-collapse text-left">
         <thead>
-          <tr className="border-b border-slate-200 bg-slate-50/70 text-[11px] font-medium uppercase tracking-wider text-slate-500">
-            <th className="px-3.5 py-2">Task</th>
-            <th className="w-36 px-3 py-2">Owner</th>
-            <th className="w-36 px-3 py-2">Role</th>
-            <th className="w-44 px-3 py-2">Source Meeting</th>
-            <th className="w-44 px-3 py-2">Deadline</th>
-            <th className="w-32 px-3 py-2">Status</th>
+          <tr className="border-b border-slate-100 text-[11px] font-medium uppercase tracking-wider text-slate-400">
+            <th className="px-5 py-2.5">Task</th>
+            <th className="w-40 px-3 py-2.5">Owner</th>
+            <th className="w-36 px-3 py-2.5">Role</th>
+            <th className="w-44 px-3 py-2.5">Source Meeting</th>
+            <th className="w-44 px-3 py-2.5">Deadline</th>
+            <th className="w-32 px-3 py-2.5">Status</th>
             {showActions && (
-              <th className="w-20 px-3 py-2 text-right">Actions</th>
+              <th className="w-20 px-4 py-2.5 text-right">Actions</th>
             )}
           </tr>
         </thead>
@@ -50,19 +50,22 @@ export function ActionItemsTable({
             const overdue = isTaskOverdue(task)
 
             return (
-              <tr key={task.id} className="hover:bg-slate-50/70">
-                <td className="max-w-xs px-3.5 py-2">
+              <tr
+                key={task.id}
+                className="group transition-colors hover:bg-slate-50/70"
+              >
+                <td className="max-w-xs px-5 py-2.5">
                   <div className="flex flex-wrap items-center gap-1.5">
                     <p className="font-medium text-slate-900">{task.title}</p>
                     {task.extractionMethod === 'llm' && (
-                      <span className="rounded border border-slate-200 bg-slate-50 px-1 py-0.5 text-[10px] font-medium text-slate-500">
+                      <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium text-slate-500">
                         AI
                       </span>
                     )}
                   </div>
                   {task.description && task.description !== task.title && (
                     <p
-                      className="mt-0.5 truncate text-xs text-slate-500"
+                      className="mt-0.5 truncate text-xs text-slate-400"
                       title={task.description}
                     >
                       {task.description}
@@ -70,36 +73,39 @@ export function ActionItemsTable({
                   )}
                 </td>
 
-                <td className="px-3 py-2">
+                <td className="px-3 py-2.5">
                   {owner ? (
-                    <span className="font-medium text-slate-800">{owner.name}</span>
+                    <span className="inline-flex items-center gap-2 font-medium text-slate-800">
+                      <AvatarInitials name={owner.name} />
+                      <span>{owner.name}</span>
+                    </span>
                   ) : (
                     <span className="text-xs text-slate-400">Unassigned</span>
                   )}
                 </td>
 
-                <td className="px-3 py-2 text-xs">
+                <td className="px-3 py-2.5 text-xs">
                   {owner?.role ? (
-                    <span className="inline-flex rounded border border-slate-200 bg-slate-50 px-1.5 py-0.5 text-[11px] font-medium text-slate-700">
+                    <span className="inline-flex rounded-md bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-600">
                       {owner.role}
                     </span>
                   ) : (
-                    <span className="text-slate-400">—</span>
+                    <span className="text-slate-300">—</span>
                   )}
                 </td>
 
-                <td className="max-w-[180px] truncate px-3 py-2 text-xs text-slate-600">
+                <td className="max-w-[180px] truncate px-3 py-2.5 text-xs text-slate-500">
                   {meeting ? meeting.title : 'Manual Task'}
                 </td>
 
-                <td className="px-3 py-2 whitespace-nowrap">
+                <td className="px-3 py-2.5 whitespace-nowrap">
                   <div className="flex items-center gap-1.5">
                     <span
                       className={`tabular-nums text-xs ${
                         overdue
                           ? 'font-medium text-rose-700'
                           : task.deadline
-                            ? 'text-slate-700'
+                            ? 'text-slate-600'
                             : 'text-slate-400'
                       }`}
                     >
@@ -109,7 +115,7 @@ export function ActionItemsTable({
                   </div>
                 </td>
 
-                <td className="px-3 py-2">
+                <td className="px-3 py-2.5">
                   <StatusSelect
                     value={task.status}
                     onChange={(nextStatus) => onStatusChange(task.id, nextStatus)}
@@ -118,13 +124,13 @@ export function ActionItemsTable({
                 </td>
 
                 {showActions && (
-                  <td className="px-3 py-2 text-right whitespace-nowrap">
-                    <div className="inline-flex items-center gap-0.5">
+                  <td className="px-4 py-2.5 text-right whitespace-nowrap">
+                    <div className="inline-flex items-center gap-0.5 opacity-80 transition-opacity group-hover:opacity-100">
                       {onEdit && (
                         <button
                           type="button"
                           onClick={() => onEdit(task)}
-                          className="rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+                          className="rounded-md p-1.5 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700"
                           aria-label={`Edit ${task.title}`}
                           title="Edit task"
                         >
@@ -135,7 +141,7 @@ export function ActionItemsTable({
                         <button
                           type="button"
                           onClick={() => onDelete(task)}
-                          className="rounded p-1 text-slate-400 hover:bg-rose-50 hover:text-rose-600"
+                          className="rounded-md p-1.5 text-slate-400 transition-colors hover:bg-rose-50 hover:text-rose-600"
                           aria-label={`Delete ${task.title}`}
                           title="Delete task"
                         >
